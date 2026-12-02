@@ -14,7 +14,7 @@ catalog:
   tailwindcss: 4.3.3
   '@tailwindcss/vite': 4.3.3
   '@base-ui/react': 1.6.0
-  react-router: 8.3.0
+  react-router: 8.5.3
   '@tanstack/react-query': 5.101.4
   react-hook-form: 7.83.0
   openapi-fetch: 0.15.2
