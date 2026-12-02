@@ -12,12 +12,12 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -mod=readonly -buildvcs=false -trimpath -ldflags="-s -w" \
     -o /out/goose ./cmd/goose
 
-FROM alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2
-RUN apk upgrade --no-cache libcrypto3 libssl3
+FROM alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+RUN apk upgrade --no-cache
 WORKDIR /app
 COPY --from=build --chmod=0555 /out/goose /app/goose
 COPY --from=build --chmod=0444 /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --chmod=0444 apps/api/db/migrations/ /app/db/migrations/
+COPY --chmod=0555 apps/api/db/migrations/ /app/db/migrations/
 USER 65532:65532
 HEALTHCHECK NONE
 ENTRYPOINT ["/app/goose"]
