@@ -120,7 +120,7 @@ jobs:
           failure-threshold: error
       - name: Trivy filesystem a SARIF (reporte para GitHub Security)
         if: ${{ !cancelled() }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
@@ -137,7 +137,7 @@ jobs:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
       - name: Trivy filesystem bloqueante (HIGH/CRITICAL con fix)
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           scan-type: fs
@@ -165,7 +165,7 @@ jobs:
           docker build --pull -f apps/web/Dockerfile --build-arg VERSION=${GITHUB_SHA::7} -t web:ci .
       - name: Trivy imagen api a SARIF
         if: ${{ !cancelled() }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: api:ci
@@ -183,7 +183,7 @@ jobs:
           category: trivy-imagen-api
       - name: Trivy imagen migrate a SARIF
         if: ${{ !cancelled() }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: migrate:ci
@@ -201,7 +201,7 @@ jobs:
           category: trivy-imagen-migrate
       - name: Trivy imagen web a SARIF
         if: ${{ !cancelled() }}
-        uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: web:ci
@@ -217,7 +217,7 @@ jobs:
         with:
           sarif_file: trivy-web.sarif
           category: trivy-imagen-web
-      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: api:ci
@@ -226,7 +226,7 @@ jobs:
           ignore-unfixed: true
           format: table
           exit-code: '1'
-      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: migrate:ci
@@ -235,7 +235,7 @@ jobs:
           ignore-unfixed: true
           format: table
           exit-code: '1'
-      - uses: aquasecurity/trivy-action@a9c7b0f06e461e9d4b4d1711f154ee024b8d7ab8 # v0.36.0
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           version: ${{ env.TRIVY_VERSION }}
           image-ref: web:ci
