@@ -87,8 +87,9 @@ Los puertos se publican sólo en la interfaz local. PostgreSQL no publica un pue
 
 Mientras los grupos proveedores no publiquen sus servicios, `pnpm docker:mocks` levanta
 el stack completo con un mock de Identidad y Productos (`docker-compose.mocks.yaml`).
-Después de completar las variables de PostgreSQL en `.env`, abrir
-`http://localhost:5129`, elegir un perfil de prueba y usar `http://localhost:5120`.
+Si falta `.env`, lo crea desde `.env.example` con una contraseña aleatoria; desde ahí
+`docker compose` a secas también incluye los mocks. Abrir `http://localhost:5129`,
+elegir un perfil de prueba y usar `http://localhost:5120`.
 Detalles en [docs/mocks.md](docs/mocks.md). Sólo para desarrollo local.
 
 Para que otros grupos prueben contra Stock sin levantar nada más, `pnpm mock:stock`

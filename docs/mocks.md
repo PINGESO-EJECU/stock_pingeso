@@ -29,15 +29,23 @@ reemplazar con `MOCK_PRODUCTOS="uuid=Nombre,uuid=Nombre"` en el servicio `mocks`
 
 ## Uso
 
-1. Docker Desktop abierto. Copiar `.env.example` a `.env` y completar `POSTGRES_USER`,
-   `POSTGRES_PASSWORD` y los mismos valores dentro de `DATABASE_URL`. Las variables
-   `AUTH_*` y `PRODUCTOS_URL` pueden quedar como están: el override las reemplaza.
+1. Docker Desktop abierto y `pnpm install` hecho.
 2. Levantar todo:
 
    ```sh
    pnpm docker:mocks
    pnpm docker:mocks:estado
    ```
+
+   Si no existe `.env`, `pnpm docker:mocks` lo crea desde `.env.example` con usuario
+   `stock` y una contraseña aleatoria (también `pnpm env:crear`). Un `.env` existente no
+   se modifica. Las variables `AUTH_*` y `PRODUCTOS_URL` pueden quedar como están: el
+   override las reemplaza.
+
+   Ese `.env` incluye `COMPOSE_FILE` con los dos archivos, así que los comandos
+   `docker compose` a secas (`up -d --build`, `ps`, `logs`, `down`) también usan los
+   mocks. Un `.env` creado antes de este cambio necesita copiar esas dos líneas de
+   `.env.example`.
 
 3. Abrir `http://localhost:5129`, elegir un perfil y volver a `http://localhost:5120`.
    Usar `localhost`, no `127.0.0.1`: la cookie y el control de `Origin` dependen del nombre.
@@ -50,8 +58,8 @@ TOKEN=$(curl -s "http://localhost:5129/dev/token?perfil=admin")
 curl -H "Authorization: Bearer $TOKEN" http://127.0.0.1:5121/api/v1/existencias
 ```
 
-Cuando Identidad y Productos publiquen sus servicios, basta con usar el compose base y
-completar `AUTH_*` y `PRODUCTOS_URL` en `.env`.
+Cuando Identidad y Productos publiquen sus servicios, quitar `COMPOSE_FILE` y
+`COMPOSE_PATH_SEPARATOR` de `.env` y completar `AUTH_*` y `PRODUCTOS_URL`.
 
 ## Simular Stock para otros grupos (Prism)
 
