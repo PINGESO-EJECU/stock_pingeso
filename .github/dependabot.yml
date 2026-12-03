@@ -18,6 +18,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # El DAS fija postgres 17.11; la 18 cambia la ruta de datos y rompe el compose.
+    ignore:
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
   - package-ecosystem: docker
     directories: [/apps/api, /apps/web]
     schedule:
