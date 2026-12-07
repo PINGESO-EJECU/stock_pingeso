@@ -56,10 +56,10 @@ services:
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:?Completar AUTH_AUDIENCE en .env}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-sesion}
       PRODUCTOS_URL: ${PRODUCTOS_URL:?Completar PRODUCTOS_URL en .env}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5120}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${STOCK_WEB_PORT:-5120}}
       TZ: ${TZ:-America/Santiago}
     ports:
-      - 127.0.0.1:5121:8080
+      - 127.0.0.1:${STOCK_API_PORT:-5121}:8080
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -78,7 +78,7 @@ services:
       SPA_DIRECTORY: ${SPA_DIRECTORY:-/srv}
       TZ: ${TZ:-America/Santiago}
     ports:
-      - 127.0.0.1:5120:8080
+      - 127.0.0.1:${STOCK_WEB_PORT:-5120}:8080
     depends_on:
       backend:
         condition: service_healthy

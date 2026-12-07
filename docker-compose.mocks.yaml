@@ -16,10 +16,10 @@ services:
       MOCK_EMISOR: http://identidad-mock
       MOCK_AUDIENCIA: stock
       MOCK_COOKIE: ${SESSION_COOKIE_NAME:-sesion}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5120}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${STOCK_WEB_PORT:-5120}}
       TZ: ${TZ:-America/Santiago}
     ports:
-      - 127.0.0.1:5129:8080
+      - 127.0.0.1:${STOCK_MOCKS_PORT:-5129}:8080
     read_only: true
     security_opt: [no-new-privileges:true]
     cap_drop: [ALL]
