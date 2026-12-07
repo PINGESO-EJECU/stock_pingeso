@@ -20,7 +20,7 @@ el cliente Go y probar la dependencia. **No es un contrato oficial recibido.** L
 propuesta mínima es:
 
 ```http
-GET /api/v1/productos/{producto_id}
+GET /api/productos/{id}
 Authorization: Bearer <JWT del usuario>
 X-Request-Id: <id de correlación>
 ```

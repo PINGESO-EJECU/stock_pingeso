@@ -33,7 +33,7 @@ func (c *Catalogo) Existe(ctx context.Context, id string) error {
 	if err != nil {
 		return service.ErrInvalido
 	}
-	respuesta, err := cliente.ObtenerProductoWithResponse(ctx, productoID, &ObtenerProductoParams{})
+	respuesta, err := cliente.ObtenerProductoWithResponse(ctx, productoID)
 	if err != nil {
 		return service.ErrProveedor
 	}

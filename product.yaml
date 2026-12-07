@@ -18,7 +18,7 @@ dependencias:
     grupo: 3
     variable: PRODUCTOS_URL
     contrato: contracts/externos/productos.yaml
-    estado_contrato: propuesta-pendiente-de-proveedor
+    estado_contrato: extracto-del-contrato-oficial-g3
   identidad:
     variables: [AUTH_JWKS_URL, AUTH_ISSUER, AUTH_AUDIENCE]
     estado_contrato: claims-y-permisos-propuestos-pendientes-de-proveedor

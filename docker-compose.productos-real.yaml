@@ -1,0 +1,21 @@
+# Conecta STOCK con un Productos (grupo 3) levantado en la misma máquina.
+# Productos también tiene un servicio "postgres"; por eso la base de Stock
+# se alcanza con un alias propio y no con el nombre genérico.
+services:
+  postgres:
+    networks:
+      default:
+        aliases:
+          - stock-postgres
+  backend:
+    environment:
+      PRODUCTOS_URL: http://ejecu-productos-backend-1:8080
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@stock-postgres:5432/${POSTGRES_DB}?sslmode=disable
+    networks:
+      - default
+      - productos
+
+networks:
+  productos:
+    name: ejecu-productos_default
+    external: true

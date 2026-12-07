@@ -1,45 +1,209 @@
 openapi: 3.1.0
 info:
-  title: Productos - propuesta mínima de integración STOCK
-  version: 0.1.0
-  description: >-
-    PROPUESTA, no contrato oficial del grupo 3. Los archivos iniciales no incluyen
-    el contrato de Productos. Reemplazar por su contrato publicado y regenerar
-    el cliente cuando se acuerde la integración. STOCK solo consulta existencia
-    del producto; no crea ni modifica productos.
+  title: Servicio de Productos
+  version: dev
+  description: Extracto mínimo del contrato oficial del grupo 3 (PINGESO-EJECU/ejecu-productos, contracts/openapi.yaml, commit faf4642). Solo incluye la consulta de un producto por UUID, que es lo único que STOCK utiliza. Para actualizarlo, volver a copiar la operación y los esquemas desde el contrato oficial y regenerar el cliente con "make clients".
 paths:
-  /api/v1/productos/{producto_id}:
+  /api/productos/{id}:
     get:
-      operationId: obtenerProducto
-      summary: Comprobar existencia de un producto
-      security:
-        - bearer: []
+      description: Devuelve un producto activo por su UUID.
+      operationId: obtener-producto
       parameters:
-        - name: producto_id
+        - description: Identificador UUID del producto.
           in: path
+          name: id
           required: true
-          schema: { type: string, format: uuid }
-        - name: X-Request-Id
-          in: header
-          schema: { type: string, maxLength: 128 }
+          schema:
+            description: Identificador UUID del producto.
+            format: uuid
+            type: string
       responses:
         '200':
-          description: Producto existente
           content:
             application/json:
               schema:
-                type: object
-                required: [id]
-                properties:
-                  id: { type: string, format: uuid }
-        '404':
-          description: Producto inexistente
-        '401':
-          description: Sesión inválida
-        '403':
-          description: Acceso no permitido
-        '503':
-          description: Proveedor no disponible
+                $ref: '#/components/schemas/Producto'
+          description: OK
+        default:
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorModel'
+          description: Error
+      summary: Obtiene un producto por su identificador
+      tags:
+        - productos
 components:
-  securitySchemes:
-    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  schemas:
+    ErrorDetail:
+      additionalProperties: false
+      properties:
+        location:
+          description: Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+          type: string
+        message:
+          description: Error message text
+          type: string
+        value:
+          description: The value at the given location
+      type: object
+    ErrorModel:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/ErrorModel.json
+          format: uri
+          readOnly: true
+          type: string
+        detail:
+          description: A human-readable explanation specific to this occurrence of the problem.
+          examples:
+            - Property foo is required but is missing.
+          type: string
+        errors:
+          description: Optional list of individual error details
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+          type:
+            - array
+            - 'null'
+        instance:
+          description: A URI reference that identifies the specific occurrence of the problem.
+          examples:
+            - https://example.com/error-log/abc123
+          format: uri
+          type: string
+        status:
+          description: HTTP status code
+          examples:
+            - 400
+          format: int64
+          type: integer
+        title:
+          description: A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+          examples:
+            - Bad Request
+          type: string
+        type:
+          default: about:blank
+          description: A URI reference to human-readable documentation for the error.
+          examples:
+            - https://example.com/errors/example
+          format: uri
+          type: string
+      type: object
+    Producto:
+      additionalProperties: false
+      properties:
+        $schema:
+          description: A URL to the JSON Schema for this object.
+          examples:
+            - https://example.com/schemas/Producto.json
+          format: uri
+          readOnly: true
+          type: string
+        activo:
+          description: Indica si el producto está activo.
+          examples:
+            - true
+          readOnly: true
+          type: boolean
+        actualizado_en:
+          description: Fecha de última actualización (timestamptz en Hito 2).
+          format: date-time
+          readOnly: true
+          type: string
+        categoria_ids:
+          description: Identificadores UUID de las categorías a las que pertenece el producto.
+          examples:
+            - - 7c9e6679-7425-40de-944b-e07fc1f90ae7
+              - 16fd2706-8baf-433b-82eb-8c7fada847da
+          items:
+            format: uuid
+            type: string
+          minItems: 1
+          type: array
+          uniqueItems: true
+        costo_unitario:
+          description: Costo unitario en pesos chilenos, entero, IVA incluido.
+          examples:
+            - 12990
+          format: int64
+          minimum: 0
+          type: integer
+        creado_en:
+          description: Fecha de creación (timestamptz en Hito 2).
+          format: date-time
+          readOnly: true
+          type: string
+        departamento_id:
+          description: Departamento del producto. Determina el prefijo del SKU; ver GET /api/departamentos.
+          examples:
+            - 1b4e28ba-2fa1-11d2-883f-0016d3cca427
+          format: uuid
+          type: string
+        descripcion:
+          description: Descripción libre del producto.
+          examples:
+            - Café tostado de origen.
+          maxLength: 1000
+          type: string
+        id:
+          description: Identificador único del producto.
+          examples:
+            - 3fa85f64-5717-4562-b3fc-2c963f66afa6
+          format: uuid
+          readOnly: true
+          type: string
+        nombre:
+          description: Nombre visible del producto.
+          examples:
+            - Café molido 1 kg
+          maxLength: 200
+          minLength: 1
+          type: string
+        permite_venta:
+          description: Indica si el producto puede venderse.
+          examples:
+            - true
+          type: boolean
+        precio_venta:
+          description: Precio de venta en pesos chilenos, entero, IVA incluido. Es null si el producto no tiene precio; un producto a la venta siempre lo tiene.
+          examples:
+            - 15990
+          format: int64
+          minimum: 0
+          type:
+            - integer
+            - 'null'
+        sku:
+          description: SKU autogenerado a partir del departamento. Es inmutable.
+          examples:
+            - BEB-000001
+          pattern: ^[A-Z0-9][A-Z0-9_-]{2,63}$
+          readOnly: true
+          type: string
+        tipo_impuesto:
+          description: Tratamiento tributario del producto.
+          enum:
+            - IVA
+            - EXENTO
+          examples:
+            - IVA
+          type: string
+      required:
+        - id
+        - sku
+        - departamento_id
+        - nombre
+        - categoria_ids
+        - costo_unitario
+        - precio_venta
+        - tipo_impuesto
+        - permite_venta
+        - activo
+        - creado_en
+        - actualizado_en
+      type: object

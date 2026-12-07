@@ -133,13 +133,11 @@ func iniciarEscenario(t *testing.T) *escenario {
 			_, _ = io.WriteString(w, `{"detail":"proveedor no disponible"}`)
 			return
 		}
-		id := strings.TrimPrefix(r.URL.Path, "/api/v1/productos/")
-		if id == productoAusente {
+		id := strings.TrimPrefix(r.URL.Path, "/api/productos/")
+		if id == productoAusente || (id != productoUno && id != productoDos && id != productoTres) {
+			w.Header().Set("Content-Type", "application/problem+json")
 			w.WriteHeader(http.StatusNotFound)
-			return
-		}
-		if id != productoUno && id != productoDos && id != productoTres {
-			w.WriteHeader(http.StatusNotFound)
+			_, _ = io.WriteString(w, `{"title":"Not Found","status":404,"detail":"producto inexistente"}`)
 			return
 		}
 		_ = json.NewEncoder(w).Encode(map[string]string{"id": id})
