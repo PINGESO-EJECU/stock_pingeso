@@ -11,15 +11,151 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/oapi-codegen/runtime"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
-// ObtenerProductoParams defines parameters for ObtenerProducto.
-type ObtenerProductoParams struct {
-	XRequestId *string `json:"X-Request-Id,omitempty"`
+// Defines values for ProductoTipoImpuesto.
+const (
+	EXENTO ProductoTipoImpuesto = "EXENTO"
+	IVA    ProductoTipoImpuesto = "IVA"
+)
+
+// Valid indicates whether the value is a known member of the ProductoTipoImpuesto enum.
+func (e ProductoTipoImpuesto) Valid() bool {
+	switch e {
+	case EXENTO:
+		return true
+	case IVA:
+		return true
+	default:
+		return false
+	}
 }
+
+// ErrorDetail defines model for ErrorDetail.
+type ErrorDetail struct {
+	// Location Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
+	Location *string `json:"location,omitempty"`
+
+	// Message Error message text
+	Message *string `json:"message,omitempty"`
+
+	// Value The value at the given location
+	Value interface{} `json:"value,omitempty"`
+}
+
+// ErrorModel defines model for ErrorModel.
+type ErrorModel struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/schemas/ErrorModel.json
+	Schema *string `json:"$schema,omitempty"`
+
+	// Detail A human-readable explanation specific to this occurrence of the problem.
+	//
+	// Examples: Property foo is required but is missing.
+	Detail *string `json:"detail,omitempty"`
+
+	// Errors Optional list of individual error details
+	Errors *[]ErrorDetail `json:"errors,omitempty"`
+
+	// Instance A URI reference that identifies the specific occurrence of the problem.
+	//
+	// Examples: https://example.com/error-log/abc123
+	Instance *string `json:"instance,omitempty"`
+
+	// Status HTTP status code
+	//
+	// Examples: 400
+	Status *int64 `json:"status,omitempty"`
+
+	// Title A short, human-readable summary of the problem type. This value should not change between occurrences of the error.
+	//
+	// Examples: Bad Request
+	Title *string `json:"title,omitempty"`
+
+	// Type A URI reference to human-readable documentation for the error.
+	//
+	// Examples: https://example.com/errors/example
+	Type *string `json:"type,omitempty"`
+}
+
+// Producto defines model for Producto.
+type Producto struct {
+	// Schema A URL to the JSON Schema for this object.
+	//
+	// Examples: https://example.com/schemas/Producto.json
+	Schema *string `json:"$schema,omitempty"`
+
+	// Activo Indica si el producto está activo.
+	//
+	// Examples: true
+	Activo *bool `json:"activo,omitempty"`
+
+	// ActualizadoEn Fecha de última actualización (timestamptz en Hito 2).
+	ActualizadoEn *time.Time `json:"actualizado_en,omitempty"`
+
+	// CategoriaIds Identificadores UUID de las categorías a las que pertenece el producto.
+	//
+	// Examples: ["7c9e6679-7425-40de-944b-e07fc1f90ae7","16fd2706-8baf-433b-82eb-8c7fada847da"]
+	CategoriaIds []openapi_types.UUID `json:"categoria_ids"`
+
+	// CostoUnitario Costo unitario en pesos chilenos, entero, IVA incluido.
+	//
+	// Examples: 12990
+	CostoUnitario int64 `json:"costo_unitario"`
+
+	// CreadoEn Fecha de creación (timestamptz en Hito 2).
+	CreadoEn *time.Time `json:"creado_en,omitempty"`
+
+	// DepartamentoId Departamento del producto. Determina el prefijo del SKU; ver GET /api/departamentos.
+	//
+	// Examples: 1b4e28ba-2fa1-11d2-883f-0016d3cca427
+	DepartamentoId openapi_types.UUID `json:"departamento_id"`
+
+	// Descripcion Descripción libre del producto.
+	//
+	// Examples: Café tostado de origen.
+	Descripcion *string `json:"descripcion,omitempty"`
+
+	// Id Identificador único del producto.
+	//
+	// Examples: 3fa85f64-5717-4562-b3fc-2c963f66afa6
+	Id *openapi_types.UUID `json:"id,omitempty"`
+
+	// Nombre Nombre visible del producto.
+	//
+	// Examples: Café molido 1 kg
+	Nombre string `json:"nombre"`
+
+	// PermiteVenta Indica si el producto puede venderse.
+	//
+	// Examples: true
+	PermiteVenta bool `json:"permite_venta"`
+
+	// PrecioVenta Precio de venta en pesos chilenos, entero, IVA incluido. Es null si el producto no tiene precio; un producto a la venta siempre lo tiene.
+	//
+	// Examples: 15990
+	PrecioVenta *int64 `json:"precio_venta"`
+
+	// Sku SKU autogenerado a partir del departamento. Es inmutable.
+	//
+	// Examples: BEB-000001
+	Sku *string `json:"sku,omitempty"`
+
+	// TipoImpuesto Tratamiento tributario del producto.
+	//
+	// Examples: IVA
+	TipoImpuesto ProductoTipoImpuesto `json:"tipo_impuesto"`
+}
+
+// ProductoTipoImpuesto Tratamiento tributario del producto.
+//
+// Examples: IVA
+type ProductoTipoImpuesto string
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -95,17 +231,21 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
-	// ObtenerProducto Comprobar existencia de un producto
+	// ObtenerProducto Obtiene un producto por su identificador
 	//
-	// Corresponds with GET /api/v1/productos/{producto_id} (the `ObtenerProducto` operationId).
-	ObtenerProducto(ctx context.Context, productoId openapi_types.UUID, params *ObtenerProductoParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// Devuelve un producto activo por su UUID.
+	//
+	// Corresponds with GET /api/productos/{id} (the `ObtenerProducto` operationId).
+	ObtenerProducto(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 }
 
-// ObtenerProducto Comprobar existencia de un producto
+// ObtenerProducto Obtiene un producto por su identificador
 //
-// Corresponds with GET /api/v1/productos/{producto_id} (the `ObtenerProducto` operationId).
-func (c *Client) ObtenerProducto(ctx context.Context, productoId openapi_types.UUID, params *ObtenerProductoParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewObtenerProductoRequest(c.Server, productoId, params)
+// Devuelve un producto activo por su UUID.
+//
+// Corresponds with GET /api/productos/{id} (the `ObtenerProducto` operationId).
+func (c *Client) ObtenerProducto(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewObtenerProductoRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -117,12 +257,12 @@ func (c *Client) ObtenerProducto(ctx context.Context, productoId openapi_types.U
 }
 
 // NewObtenerProductoRequest constructs an http.Request for the ObtenerProducto method
-func NewObtenerProductoRequest(server string, productoId openapi_types.UUID, params *ObtenerProductoParams) (*http.Request, error) {
+func NewObtenerProductoRequest(server string, id openapi_types.UUID) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
 
-	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "producto_id", productoId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +272,7 @@ func NewObtenerProductoRequest(server string, productoId openapi_types.UUID, par
 		return nil, err
 	}
 
-	operationPath := fmt.Sprintf("/api/v1/productos/%s", pathParam0)
+	operationPath := fmt.Sprintf("/api/productos/%s", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -145,21 +285,6 @@ func NewObtenerProductoRequest(server string, productoId openapi_types.UUID, par
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
-	}
-
-	if params != nil {
-
-		if params.XRequestId != nil {
-			var headerParam0 string
-
-			headerParam0, err = runtime.StyleParamWithOptions("simple", false, "X-Request-Id", *params.XRequestId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
-			if err != nil {
-				return nil, err
-			}
-
-			req.Header.Set("X-Request-Id", headerParam0)
-		}
-
 	}
 
 	return req, nil
@@ -209,28 +334,33 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
-	// ObtenerProductoWithResponse Comprobar existencia de un producto
+	// ObtenerProductoWithResponse Obtiene un producto por su identificador
+	//
+	// Devuelve un producto activo por su UUID.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
-	// Corresponds with GET /api/v1/productos/{producto_id} (the `ObtenerProducto` operationId).
-	ObtenerProductoWithResponse(ctx context.Context, productoId openapi_types.UUID, params *ObtenerProductoParams, reqEditors ...RequestEditorFn) (*ObtenerProductoResponse, error)
+	// Corresponds with GET /api/productos/{id} (the `ObtenerProducto` operationId).
+	ObtenerProductoWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ObtenerProductoResponse, error)
 }
 
 type ObtenerProductoResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
-	JSON200 *struct {
-		Id openapi_types.UUID `json:"id"`
-	}
+	JSON200 *Producto
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *ErrorModel
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
-func (r ObtenerProductoResponse) GetJSON200() *struct {
-	Id openapi_types.UUID `json:"id"`
-} {
+func (r ObtenerProductoResponse) GetJSON200() *Producto {
 	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ObtenerProductoResponse) GetApplicationproblemJSONDefault() *ErrorModel {
+	return r.ApplicationproblemJSONDefault
 }
 
 // GetBody returns the raw response body bytes
@@ -262,13 +392,15 @@ func (r ObtenerProductoResponse) ContentType() string {
 	return ""
 }
 
-// ObtenerProductoWithResponse Comprobar existencia de un producto
+// ObtenerProductoWithResponse Obtiene un producto por su identificador
+//
+// Devuelve un producto activo por su UUID.
 //
 // Returns a wrapper object for the known response body format(s).
 //
-// Corresponds with GET /api/v1/productos/{producto_id} (the `ObtenerProducto` operationId).
-func (c *ClientWithResponses) ObtenerProductoWithResponse(ctx context.Context, productoId openapi_types.UUID, params *ObtenerProductoParams, reqEditors ...RequestEditorFn) (*ObtenerProductoResponse, error) {
-	rsp, err := c.ObtenerProducto(ctx, productoId, params, reqEditors...)
+// Corresponds with GET /api/productos/{id} (the `ObtenerProducto` operationId).
+func (c *ClientWithResponses) ObtenerProductoWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*ObtenerProductoResponse, error) {
+	rsp, err := c.ObtenerProducto(ctx, id, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -290,25 +422,18 @@ func ParseObtenerProductoResponse(rsp *http.Response) (*ObtenerProductoResponse,
 
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
-		var dest struct {
-			Id openapi_types.UUID `json:"id"`
-		}
+		var dest Producto
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
 
-	case rsp.StatusCode == 401:
-		break // No content-type
-
-	case rsp.StatusCode == 403:
-		break // No content-type
-
-	case rsp.StatusCode == 404:
-		break // No content-type
-
-	case rsp.StatusCode == 503:
-		break // No content-type
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest ErrorModel
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
 
 	}
 

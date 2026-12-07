@@ -167,8 +167,8 @@ func (m *mock) rutas() http.Handler {
 	mux.HandleFunc("GET /dev/salir", m.salir)
 	mux.HandleFunc("GET /dev/token", m.tokenTexto)
 	// Productos: contrato propuesto en contracts/externos/productos.yaml
-	mux.HandleFunc("GET /api/v1/productos/{producto_id}", m.obtenerProducto)
-	mux.HandleFunc("GET /api/v1/productos", m.listarProductos)
+	mux.HandleFunc("GET /api/productos/{id}", m.obtenerProducto)
+	mux.HandleFunc("GET /api/productos", m.listarProductos)
 	return m.observar(mux)
 }
 
@@ -268,7 +268,7 @@ func (m *mock) obtenerProducto(w http.ResponseWriter, r *http.Request) {
 		problema(w, http.StatusUnauthorized, "Falta el JWT del usuario")
 		return
 	}
-	id := r.PathValue("producto_id")
+	id := r.PathValue("id")
 	if !patronUUID.MatchString(id) {
 		problema(w, http.StatusNotFound, "Producto inexistente")
 		return

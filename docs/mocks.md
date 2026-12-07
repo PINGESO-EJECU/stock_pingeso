@@ -10,14 +10,14 @@ Es sólo para desarrollo. No se usa en CI ni se publica. La demostración del fr
 
 ## Qué simula
 
-| Servicio  | Ruta del mock                         | Comportamiento                                                                       |
-| --------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
-| Identidad | `GET /.well-known/jwks.json`          | Llave pública Ed25519 generada en cada arranque                                      |
-| Identidad | `GET /dev/sesion?perfil=<perfil>`     | Crea la cookie `sesion` (HttpOnly, Secure, SameSite=Lax) y redirige al front         |
-| Identidad | `GET /dev/token?perfil=<perfil>`      | Devuelve un JWT para `Authorization: Bearer`                                         |
-| Identidad | `GET /dev/salir`                      | Borra la cookie                                                                      |
-| Productos | `GET /api/v1/productos/{producto_id}` | Contrato propuesto en `contracts/externos/productos.yaml`: 200, 404 o 401 sin Bearer |
-| Productos | `GET /api/v1/productos`               | Lista los productos del mock (ayuda, no es parte del contrato)                       |
+| Servicio  | Ruta del mock                     | Comportamiento                                                                                                    |
+| --------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Identidad | `GET /.well-known/jwks.json`      | Llave pública Ed25519 generada en cada arranque                                                                   |
+| Identidad | `GET /dev/sesion?perfil=<perfil>` | Crea la cookie `sesion` (HttpOnly, Secure, SameSite=Lax) y redirige al front                                      |
+| Identidad | `GET /dev/token?perfil=<perfil>`  | Devuelve un JWT para `Authorization: Bearer`                                                                      |
+| Identidad | `GET /dev/salir`                  | Borra la cookie                                                                                                   |
+| Productos | `GET /api/productos/{id}`         | Extracto del contrato oficial de Productos (G3) en `contracts/externos/productos.yaml`: 200, 404 o 401 sin Bearer |
+| Productos | `GET /api/productos`              | Lista los productos del mock (ayuda, no es parte del contrato)                                                    |
 
 Perfiles: `admin` (consultar, operar, administrar), `operacion` (consultar, operar) y
 `consulta` (consultar). Emisor `http://identidad-mock`, audiencia `stock`. Las sesiones
