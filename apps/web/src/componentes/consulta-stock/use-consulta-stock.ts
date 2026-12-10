@@ -11,6 +11,7 @@ export function useConsultaStock(apiBaseUrl: string, autorizado: boolean) {
   const [error, establecerError] = useState('')
   const [producto, establecerProducto] = useState('')
   const [consulta, establecerConsulta] = useState('')
+  const [soloBajoMinimo, establecerSoloBajoMinimo] = useState(false)
   const generacion = useRef(0)
 
   const cargar = useCallback(async () => {
@@ -24,6 +25,21 @@ export function useConsultaStock(apiBaseUrl: string, autorizado: boolean) {
         if (solicitud !== generacion.current) return
         establecerExistencias([existencia])
         establecerTotal(1)
+      } else if (soloBajoMinimo) {
+        const pagina = await api.listarBajoMinimo(desplazamiento)
+        if (solicitud !== generacion.current) return
+        const convertidas: Existencia[] = (pagina.datos ?? []).map((a) => ({
+          producto_id: a.producto_id,
+          ubicacion_id: a.ubicacion_id,
+          ubicacion_nombre: a.ubicacion_nombre,
+          cantidad: a.cantidad,
+          version: a.version,
+          stock_minimo: a.stock_minimo,
+          bajo_minimo: true,
+          actualizado_en: a.actualizado_en,
+        }))
+        establecerExistencias(convertidas)
+        establecerTotal(pagina.total)
       } else {
         const pagina = await api.listar(desplazamiento)
         if (solicitud !== generacion.current) return
@@ -38,7 +54,7 @@ export function useConsultaStock(apiBaseUrl: string, autorizado: boolean) {
     } finally {
       if (solicitud === generacion.current) establecerCargando(false)
     }
-  }, [api, autorizado, consulta, desplazamiento])
+  }, [api, autorizado, consulta, desplazamiento, soloBajoMinimo])
 
   useEffect(() => {
     void cargar()
@@ -53,6 +69,12 @@ export function useConsultaStock(apiBaseUrl: string, autorizado: boolean) {
     if (consulta === producto.trim()) void cargar()
   }
 
+  function alternarBajoMinimo() {
+    establecerDesplazamiento(0)
+    establecerConsulta('')
+    establecerSoloBajoMinimo((actual) => !actual)
+  }
+
   return {
     existencias,
     total,
@@ -61,8 +83,10 @@ export function useConsultaStock(apiBaseUrl: string, autorizado: boolean) {
     error,
     producto,
     consulta,
+    soloBajoMinimo,
     establecerProducto,
     buscar,
+    alternarBajoMinimo,
     cargar,
     establecerDesplazamiento,
   }

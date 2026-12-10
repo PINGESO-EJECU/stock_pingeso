@@ -8,43 +8,103 @@ package repository
 import (
 	"context"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const actualizarExistencia = `-- name: ActualizarExistencia :exec
 UPDATE existencias SET cantidad = $1, version = version + 1,
     actualizado_en = $2
 WHERE producto_id = $3::text::uuid
+  AND ubicacion_id = $4::text::uuid
 `
 
 type ActualizarExistenciaParams struct {
 	Cantidad      int64     `json:"cantidad"`
 	ActualizadoEn time.Time `json:"actualizado_en"`
 	ProductoID    string    `json:"producto_id"`
+	UbicacionID   string    `json:"ubicacion_id"`
 }
 
 func (q *Queries) ActualizarExistencia(ctx context.Context, arg ActualizarExistenciaParams) error {
-	_, err := q.db.Exec(ctx, actualizarExistencia, arg.Cantidad, arg.ActualizadoEn, arg.ProductoID)
+	_, err := q.db.Exec(ctx, actualizarExistencia,
+		arg.Cantidad,
+		arg.ActualizadoEn,
+		arg.ProductoID,
+		arg.UbicacionID,
+	)
 	return err
 }
 
+const actualizarUbicacion = `-- name: ActualizarUbicacion :one
+UPDATE ubicaciones
+SET nombre = $1,
+    tipo = $2,
+    activa = $3
+WHERE id = $4::text::uuid
+RETURNING id::text AS id, nombre, tipo, activa, creado_en
+`
+
+type ActualizarUbicacionParams struct {
+	Nombre string `json:"nombre"`
+	Tipo   string `json:"tipo"`
+	Activa bool   `json:"activa"`
+	ID     string `json:"id"`
+}
+
+type ActualizarUbicacionRow struct {
+	ID       string    `json:"id"`
+	Nombre   string    `json:"nombre"`
+	Tipo     string    `json:"tipo"`
+	Activa   bool      `json:"activa"`
+	CreadoEn time.Time `json:"creado_en"`
+}
+
+func (q *Queries) ActualizarUbicacion(ctx context.Context, arg ActualizarUbicacionParams) (ActualizarUbicacionRow, error) {
+	row := q.db.QueryRow(ctx, actualizarUbicacion,
+		arg.Nombre,
+		arg.Tipo,
+		arg.Activa,
+		arg.ID,
+	)
+	var i ActualizarUbicacionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Activa,
+		&i.CreadoEn,
+	)
+	return i, err
+}
+
 const bloquearExistencia = `-- name: BloquearExistencia :one
-SELECT producto_id::text AS producto_id, cantidad, version, actualizado_en
-FROM existencias WHERE producto_id = $1::text::uuid
+SELECT producto_id::text AS producto_id, ubicacion_id::text AS ubicacion_id, cantidad, version, actualizado_en
+FROM existencias
+WHERE producto_id = $1::text::uuid
+  AND ubicacion_id = $2::text::uuid
 FOR UPDATE
 `
 
+type BloquearExistenciaParams struct {
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+}
+
 type BloquearExistenciaRow struct {
 	ProductoID    string    `json:"producto_id"`
+	UbicacionID   string    `json:"ubicacion_id"`
 	Cantidad      int64     `json:"cantidad"`
 	Version       int64     `json:"version"`
 	ActualizadoEn time.Time `json:"actualizado_en"`
 }
 
-func (q *Queries) BloquearExistencia(ctx context.Context, productoID string) (BloquearExistenciaRow, error) {
-	row := q.db.QueryRow(ctx, bloquearExistencia, productoID)
+func (q *Queries) BloquearExistencia(ctx context.Context, arg BloquearExistenciaParams) (BloquearExistenciaRow, error) {
+	row := q.db.QueryRow(ctx, bloquearExistencia, arg.ProductoID, arg.UbicacionID)
 	var i BloquearExistenciaRow
 	err := row.Scan(
 		&i.ProductoID,
+		&i.UbicacionID,
 		&i.Cantidad,
 		&i.Version,
 		&i.ActualizadoEn,
@@ -62,8 +122,10 @@ func (q *Queries) BloquearIdempotencia(ctx context.Context, recurso string) erro
 }
 
 const buscarMovimiento = `-- name: BuscarMovimiento :one
-SELECT id::text AS id, producto_id::text AS producto_id, tipo, cantidad, saldo_anterior,
-       saldo_posterior, motivo, referencia, actor_id::text AS actor_id, creado_en, huella
+SELECT id::text AS id, producto_id::text AS producto_id, ubicacion_id::text AS ubicacion_id,
+       COALESCE(ubicacion_relacionada_id::text, '')::text AS ubicacion_relacionada_id,
+       tipo, cantidad, saldo_anterior, saldo_posterior, motivo, referencia,
+       actor_id::text AS actor_id, creado_en, huella
 FROM movimientos
 WHERE actor_id = $1::text::uuid AND clave_idempotencia = $2::text
 `
@@ -74,17 +136,19 @@ type BuscarMovimientoParams struct {
 }
 
 type BuscarMovimientoRow struct {
-	ID             string    `json:"id"`
-	ProductoID     string    `json:"producto_id"`
-	Tipo           string    `json:"tipo"`
-	Cantidad       int64     `json:"cantidad"`
-	SaldoAnterior  int64     `json:"saldo_anterior"`
-	SaldoPosterior int64     `json:"saldo_posterior"`
-	Motivo         string    `json:"motivo"`
-	Referencia     string    `json:"referencia"`
-	ActorID        string    `json:"actor_id"`
-	CreadoEn       time.Time `json:"creado_en"`
-	Huella         string    `json:"huella"`
+	ID                     string    `json:"id"`
+	ProductoID             string    `json:"producto_id"`
+	UbicacionID            string    `json:"ubicacion_id"`
+	UbicacionRelacionadaID string    `json:"ubicacion_relacionada_id"`
+	Tipo                   string    `json:"tipo"`
+	Cantidad               int64     `json:"cantidad"`
+	SaldoAnterior          int64     `json:"saldo_anterior"`
+	SaldoPosterior         int64     `json:"saldo_posterior"`
+	Motivo                 string    `json:"motivo"`
+	Referencia             string    `json:"referencia"`
+	ActorID                string    `json:"actor_id"`
+	CreadoEn               time.Time `json:"creado_en"`
+	Huella                 string    `json:"huella"`
 }
 
 func (q *Queries) BuscarMovimiento(ctx context.Context, arg BuscarMovimientoParams) (BuscarMovimientoRow, error) {
@@ -93,6 +157,8 @@ func (q *Queries) BuscarMovimiento(ctx context.Context, arg BuscarMovimientoPara
 	err := row.Scan(
 		&i.ID,
 		&i.ProductoID,
+		&i.UbicacionID,
+		&i.UbicacionRelacionadaID,
 		&i.Tipo,
 		&i.Cantidad,
 		&i.SaldoAnterior,
@@ -106,37 +172,149 @@ func (q *Queries) BuscarMovimiento(ctx context.Context, arg BuscarMovimientoPara
 	return i, err
 }
 
-const consultarExistencia = `-- name: ConsultarExistencia :one
-SELECT producto_id::text AS producto_id, cantidad, version, actualizado_en
-FROM existencias WHERE producto_id = $1::text::uuid
+const buscarTraslado = `-- name: BuscarTraslado :one
+SELECT id::text AS id, producto_id::text AS producto_id,
+       ubicacion_origen_id::text AS ubicacion_origen_id,
+       ubicacion_destino_id::text AS ubicacion_destino_id,
+       cantidad, motivo, referencia, actor_id::text AS actor_id,
+       movimiento_salida_id::text AS movimiento_salida_id,
+       movimiento_entrada_id::text AS movimiento_entrada_id,
+       creado_en, huella
+FROM traslados
+WHERE actor_id = $1::text::uuid AND clave_idempotencia = $2::text
 `
 
-type ConsultarExistenciaRow struct {
-	ProductoID    string    `json:"producto_id"`
-	Cantidad      int64     `json:"cantidad"`
-	Version       int64     `json:"version"`
-	ActualizadoEn time.Time `json:"actualizado_en"`
+type BuscarTrasladoParams struct {
+	ActorID           string `json:"actor_id"`
+	ClaveIdempotencia string `json:"clave_idempotencia"`
 }
 
-func (q *Queries) ConsultarExistencia(ctx context.Context, productoID string) (ConsultarExistenciaRow, error) {
-	row := q.db.QueryRow(ctx, consultarExistencia, productoID)
+type BuscarTrasladoRow struct {
+	ID                  string    `json:"id"`
+	ProductoID          string    `json:"producto_id"`
+	UbicacionOrigenID   string    `json:"ubicacion_origen_id"`
+	UbicacionDestinoID  string    `json:"ubicacion_destino_id"`
+	Cantidad            int64     `json:"cantidad"`
+	Motivo              string    `json:"motivo"`
+	Referencia          string    `json:"referencia"`
+	ActorID             string    `json:"actor_id"`
+	MovimientoSalidaID  string    `json:"movimiento_salida_id"`
+	MovimientoEntradaID string    `json:"movimiento_entrada_id"`
+	CreadoEn            time.Time `json:"creado_en"`
+	Huella              string    `json:"huella"`
+}
+
+func (q *Queries) BuscarTraslado(ctx context.Context, arg BuscarTrasladoParams) (BuscarTrasladoRow, error) {
+	row := q.db.QueryRow(ctx, buscarTraslado, arg.ActorID, arg.ClaveIdempotencia)
+	var i BuscarTrasladoRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProductoID,
+		&i.UbicacionOrigenID,
+		&i.UbicacionDestinoID,
+		&i.Cantidad,
+		&i.Motivo,
+		&i.Referencia,
+		&i.ActorID,
+		&i.MovimientoSalidaID,
+		&i.MovimientoEntradaID,
+		&i.CreadoEn,
+		&i.Huella,
+	)
+	return i, err
+}
+
+const consultarExistencia = `-- name: ConsultarExistencia :one
+SELECT e.producto_id::text AS producto_id,
+       e.ubicacion_id::text AS ubicacion_id,
+       u.nombre AS ubicacion_nombre,
+       e.cantidad,
+       e.version,
+       sm.minimo AS stock_minimo,
+       e.actualizado_en
+FROM existencias e
+JOIN ubicaciones u ON u.id = e.ubicacion_id
+LEFT JOIN stock_minimos sm ON sm.producto_id = e.producto_id AND sm.ubicacion_id = e.ubicacion_id
+WHERE e.producto_id = $1::text::uuid
+  AND e.ubicacion_id = $2::text::uuid
+`
+
+type ConsultarExistenciaParams struct {
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+}
+
+type ConsultarExistenciaRow struct {
+	ProductoID      string      `json:"producto_id"`
+	UbicacionID     string      `json:"ubicacion_id"`
+	UbicacionNombre string      `json:"ubicacion_nombre"`
+	Cantidad        int64       `json:"cantidad"`
+	Version         int64       `json:"version"`
+	StockMinimo     pgtype.Int8 `json:"stock_minimo"`
+	ActualizadoEn   time.Time   `json:"actualizado_en"`
+}
+
+func (q *Queries) ConsultarExistencia(ctx context.Context, arg ConsultarExistenciaParams) (ConsultarExistenciaRow, error) {
+	row := q.db.QueryRow(ctx, consultarExistencia, arg.ProductoID, arg.UbicacionID)
 	var i ConsultarExistenciaRow
 	err := row.Scan(
 		&i.ProductoID,
+		&i.UbicacionID,
+		&i.UbicacionNombre,
 		&i.Cantidad,
 		&i.Version,
+		&i.StockMinimo,
 		&i.ActualizadoEn,
 	)
 	return i, err
 }
 
-const contarExistencias = `-- name: ContarExistencias :one
-SELECT count(*) FROM existencias
-WHERE $1::text = '' OR producto_id::text = $1::text
+const consultarStockMinimo = `-- name: ConsultarStockMinimo :one
+SELECT minimo FROM stock_minimos
+WHERE producto_id = $1::text::uuid
+  AND ubicacion_id = $2::text::uuid
 `
 
-func (q *Queries) ContarExistencias(ctx context.Context, productoID string) (int64, error) {
-	row := q.db.QueryRow(ctx, contarExistencias, productoID)
+type ConsultarStockMinimoParams struct {
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+}
+
+func (q *Queries) ConsultarStockMinimo(ctx context.Context, arg ConsultarStockMinimoParams) (int64, error) {
+	row := q.db.QueryRow(ctx, consultarStockMinimo, arg.ProductoID, arg.UbicacionID)
+	var minimo int64
+	err := row.Scan(&minimo)
+	return minimo, err
+}
+
+const contarBajoMinimo = `-- name: ContarBajoMinimo :one
+SELECT count(*)
+FROM stock_minimos sm
+LEFT JOIN existencias e ON e.producto_id = sm.producto_id AND e.ubicacion_id = sm.ubicacion_id
+WHERE ($1::text = '' OR sm.ubicacion_id::text = $1::text)
+  AND COALESCE(e.cantidad, 0) < sm.minimo
+`
+
+func (q *Queries) ContarBajoMinimo(ctx context.Context, ubicacionID string) (int64, error) {
+	row := q.db.QueryRow(ctx, contarBajoMinimo, ubicacionID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const contarExistencias = `-- name: ContarExistencias :one
+SELECT count(*) FROM existencias
+WHERE ($1::text = '' OR producto_id::text = $1::text)
+  AND ($2::text = '' OR ubicacion_id::text = $2::text)
+`
+
+type ContarExistenciasParams struct {
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+}
+
+func (q *Queries) ContarExistencias(ctx context.Context, arg ContarExistenciasParams) (int64, error) {
+	row := q.db.QueryRow(ctx, contarExistencias, arg.ProductoID, arg.UbicacionID)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
@@ -145,37 +323,153 @@ func (q *Queries) ContarExistencias(ctx context.Context, productoID string) (int
 const contarMovimientos = `-- name: ContarMovimientos :one
 SELECT count(*) FROM movimientos
 WHERE ($1::text = '' OR producto_id::text = $1::text)
-  AND ($2::text = '' OR tipo = $2::text)
+  AND ($2::text = '' OR ubicacion_id::text = $2::text)
+  AND ($3::text = '' OR tipo = $3::text)
 `
 
 type ContarMovimientosParams struct {
-	ProductoID string `json:"producto_id"`
-	Tipo       string `json:"tipo"`
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+	Tipo        string `json:"tipo"`
 }
 
 func (q *Queries) ContarMovimientos(ctx context.Context, arg ContarMovimientosParams) (int64, error) {
-	row := q.db.QueryRow(ctx, contarMovimientos, arg.ProductoID, arg.Tipo)
+	row := q.db.QueryRow(ctx, contarMovimientos, arg.ProductoID, arg.UbicacionID, arg.Tipo)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const contarUbicaciones = `-- name: ContarUbicaciones :one
+SELECT count(*) FROM ubicaciones
+WHERE ($1::boolean = false OR activa = true)
+`
+
+func (q *Queries) ContarUbicaciones(ctx context.Context, soloActivas bool) (int64, error) {
+	row := q.db.QueryRow(ctx, contarUbicaciones, soloActivas)
 	var count int64
 	err := row.Scan(&count)
 	return count, err
 }
 
 const crearExistencia = `-- name: CrearExistencia :exec
-INSERT INTO existencias (producto_id) VALUES ($1::text::uuid)
-ON CONFLICT (producto_id) DO NOTHING
+INSERT INTO existencias (producto_id, ubicacion_id)
+VALUES ($1::text::uuid, $2::text::uuid)
+ON CONFLICT (producto_id, ubicacion_id) DO NOTHING
 `
 
-func (q *Queries) CrearExistencia(ctx context.Context, productoID string) error {
-	_, err := q.db.Exec(ctx, crearExistencia, productoID)
+type CrearExistenciaParams struct {
+	ProductoID  string `json:"producto_id"`
+	UbicacionID string `json:"ubicacion_id"`
+}
+
+func (q *Queries) CrearExistencia(ctx context.Context, arg CrearExistenciaParams) error {
+	_, err := q.db.Exec(ctx, crearExistencia, arg.ProductoID, arg.UbicacionID)
 	return err
+}
+
+const crearUbicacion = `-- name: CrearUbicacion :one
+INSERT INTO ubicaciones (id, nombre, tipo, activa, creado_en)
+VALUES (
+    $1::text::uuid,
+    $2,
+    $3,
+    true,
+    $4
+)
+RETURNING id::text AS id, nombre, tipo, activa, creado_en
+`
+
+type CrearUbicacionParams struct {
+	ID       string    `json:"id"`
+	Nombre   string    `json:"nombre"`
+	Tipo     string    `json:"tipo"`
+	CreadoEn time.Time `json:"creado_en"`
+}
+
+type CrearUbicacionRow struct {
+	ID       string    `json:"id"`
+	Nombre   string    `json:"nombre"`
+	Tipo     string    `json:"tipo"`
+	Activa   bool      `json:"activa"`
+	CreadoEn time.Time `json:"creado_en"`
+}
+
+func (q *Queries) CrearUbicacion(ctx context.Context, arg CrearUbicacionParams) (CrearUbicacionRow, error) {
+	row := q.db.QueryRow(ctx, crearUbicacion,
+		arg.ID,
+		arg.Nombre,
+		arg.Tipo,
+		arg.CreadoEn,
+	)
+	var i CrearUbicacionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Activa,
+		&i.CreadoEn,
+	)
+	return i, err
+}
+
+const guardarStockMinimo = `-- name: GuardarStockMinimo :one
+INSERT INTO stock_minimos (producto_id, ubicacion_id, minimo, actor_id, actualizado_en)
+VALUES (
+    $1::text::uuid,
+    $2::text::uuid,
+    $3,
+    $4::text::uuid,
+    $5
+)
+ON CONFLICT (producto_id, ubicacion_id) DO UPDATE SET
+    minimo = EXCLUDED.minimo,
+    actor_id = EXCLUDED.actor_id,
+    actualizado_en = EXCLUDED.actualizado_en
+RETURNING producto_id::text AS producto_id, ubicacion_id::text AS ubicacion_id, minimo, actualizado_en
+`
+
+type GuardarStockMinimoParams struct {
+	ProductoID    string    `json:"producto_id"`
+	UbicacionID   string    `json:"ubicacion_id"`
+	Minimo        int64     `json:"minimo"`
+	ActorID       string    `json:"actor_id"`
+	ActualizadoEn time.Time `json:"actualizado_en"`
+}
+
+type GuardarStockMinimoRow struct {
+	ProductoID    string    `json:"producto_id"`
+	UbicacionID   string    `json:"ubicacion_id"`
+	Minimo        int64     `json:"minimo"`
+	ActualizadoEn time.Time `json:"actualizado_en"`
+}
+
+func (q *Queries) GuardarStockMinimo(ctx context.Context, arg GuardarStockMinimoParams) (GuardarStockMinimoRow, error) {
+	row := q.db.QueryRow(ctx, guardarStockMinimo,
+		arg.ProductoID,
+		arg.UbicacionID,
+		arg.Minimo,
+		arg.ActorID,
+		arg.ActualizadoEn,
+	)
+	var i GuardarStockMinimoRow
+	err := row.Scan(
+		&i.ProductoID,
+		&i.UbicacionID,
+		&i.Minimo,
+		&i.ActualizadoEn,
+	)
+	return i, err
 }
 
 const insertarAuditoria = `-- name: InsertarAuditoria :exec
 INSERT INTO auditoria (movimiento_id, actor_id, accion, datos, creado_en)
 SELECT id, actor_id, tipo,
-    jsonb_build_object('producto_id', producto_id, 'cantidad', cantidad,
-        'saldo_anterior', saldo_anterior, 'saldo_posterior', saldo_posterior,
-        'motivo', motivo, 'referencia', referencia), creado_en
+    jsonb_build_object('producto_id', producto_id, 'ubicacion_id', ubicacion_id,
+        'ubicacion_relacionada_id', ubicacion_relacionada_id,
+        'cantidad', cantidad, 'saldo_anterior', saldo_anterior,
+        'saldo_posterior', saldo_posterior, 'motivo', motivo,
+        'referencia', referencia), creado_en
 FROM movimientos WHERE id = $1::text::uuid
 `
 
@@ -186,35 +480,43 @@ func (q *Queries) InsertarAuditoria(ctx context.Context, movimientoID string) er
 
 const insertarMovimiento = `-- name: InsertarMovimiento :exec
 INSERT INTO movimientos (
-    id, producto_id, tipo, cantidad, saldo_anterior, saldo_posterior, motivo,
-    referencia, actor_id, clave_idempotencia, huella, creado_en
+    id, producto_id, ubicacion_id, ubicacion_relacionada_id, tipo, cantidad,
+    saldo_anterior, saldo_posterior, motivo, referencia, actor_id,
+    clave_idempotencia, huella, creado_en
 ) VALUES (
-    $1::text::uuid, $2::text::uuid, $3,
-    $4, $5, $6,
-    $7, $8, $9::text::uuid,
-    $10, $11, $12
+    $1::text::uuid, $2::text::uuid,
+    $3::text::uuid,
+    NULLIF($4::text, '')::uuid,
+    $5, $6, $7,
+    $8, $9, $10,
+    $11::text::uuid, $12,
+    $13, $14
 )
 `
 
 type InsertarMovimientoParams struct {
-	ID                string    `json:"id"`
-	ProductoID        string    `json:"producto_id"`
-	Tipo              string    `json:"tipo"`
-	Cantidad          int64     `json:"cantidad"`
-	SaldoAnterior     int64     `json:"saldo_anterior"`
-	SaldoPosterior    int64     `json:"saldo_posterior"`
-	Motivo            string    `json:"motivo"`
-	Referencia        string    `json:"referencia"`
-	ActorID           string    `json:"actor_id"`
-	ClaveIdempotencia string    `json:"clave_idempotencia"`
-	Huella            string    `json:"huella"`
-	CreadoEn          time.Time `json:"creado_en"`
+	ID                     string    `json:"id"`
+	ProductoID             string    `json:"producto_id"`
+	UbicacionID            string    `json:"ubicacion_id"`
+	UbicacionRelacionadaID string    `json:"ubicacion_relacionada_id"`
+	Tipo                   string    `json:"tipo"`
+	Cantidad               int64     `json:"cantidad"`
+	SaldoAnterior          int64     `json:"saldo_anterior"`
+	SaldoPosterior         int64     `json:"saldo_posterior"`
+	Motivo                 string    `json:"motivo"`
+	Referencia             string    `json:"referencia"`
+	ActorID                string    `json:"actor_id"`
+	ClaveIdempotencia      string    `json:"clave_idempotencia"`
+	Huella                 string    `json:"huella"`
+	CreadoEn               time.Time `json:"creado_en"`
 }
 
 func (q *Queries) InsertarMovimiento(ctx context.Context, arg InsertarMovimientoParams) error {
 	_, err := q.db.Exec(ctx, insertarMovimiento,
 		arg.ID,
 		arg.ProductoID,
+		arg.UbicacionID,
+		arg.UbicacionRelacionadaID,
 		arg.Tipo,
 		arg.Cantidad,
 		arg.SaldoAnterior,
@@ -229,39 +531,107 @@ func (q *Queries) InsertarMovimiento(ctx context.Context, arg InsertarMovimiento
 	return err
 }
 
-const listarExistencias = `-- name: ListarExistencias :many
-SELECT producto_id::text AS producto_id, cantidad, version, actualizado_en
-FROM existencias
-WHERE $1::text = '' OR producto_id::text = $1::text
-ORDER BY producto_id
+const insertarTraslado = `-- name: InsertarTraslado :exec
+INSERT INTO traslados (
+    id, producto_id, ubicacion_origen_id, ubicacion_destino_id, cantidad,
+    motivo, referencia, actor_id, clave_idempotencia, huella,
+    movimiento_salida_id, movimiento_entrada_id, creado_en
+) VALUES (
+    $1::text::uuid, $2::text::uuid,
+    $3::text::uuid, $4::text::uuid,
+    $5, $6, $7,
+    $8::text::uuid, $9, $10,
+    $11::text::uuid, $12::text::uuid,
+    $13
+)
+`
+
+type InsertarTrasladoParams struct {
+	ID                  string    `json:"id"`
+	ProductoID          string    `json:"producto_id"`
+	UbicacionOrigenID   string    `json:"ubicacion_origen_id"`
+	UbicacionDestinoID  string    `json:"ubicacion_destino_id"`
+	Cantidad            int64     `json:"cantidad"`
+	Motivo              string    `json:"motivo"`
+	Referencia          string    `json:"referencia"`
+	ActorID             string    `json:"actor_id"`
+	ClaveIdempotencia   string    `json:"clave_idempotencia"`
+	Huella              string    `json:"huella"`
+	MovimientoSalidaID  string    `json:"movimiento_salida_id"`
+	MovimientoEntradaID string    `json:"movimiento_entrada_id"`
+	CreadoEn            time.Time `json:"creado_en"`
+}
+
+func (q *Queries) InsertarTraslado(ctx context.Context, arg InsertarTrasladoParams) error {
+	_, err := q.db.Exec(ctx, insertarTraslado,
+		arg.ID,
+		arg.ProductoID,
+		arg.UbicacionOrigenID,
+		arg.UbicacionDestinoID,
+		arg.Cantidad,
+		arg.Motivo,
+		arg.Referencia,
+		arg.ActorID,
+		arg.ClaveIdempotencia,
+		arg.Huella,
+		arg.MovimientoSalidaID,
+		arg.MovimientoEntradaID,
+		arg.CreadoEn,
+	)
+	return err
+}
+
+const listarBajoMinimo = `-- name: ListarBajoMinimo :many
+SELECT sm.producto_id::text AS producto_id,
+       sm.ubicacion_id::text AS ubicacion_id,
+       u.nombre AS ubicacion_nombre,
+       COALESCE(e.cantidad, 0)::bigint AS cantidad,
+       sm.minimo AS stock_minimo,
+       (sm.minimo - COALESCE(e.cantidad, 0))::bigint AS deficit,
+       COALESCE(e.version, 0)::bigint AS version,
+       COALESCE(e.actualizado_en, sm.actualizado_en) AS actualizado_en
+FROM stock_minimos sm
+JOIN ubicaciones u ON u.id = sm.ubicacion_id
+LEFT JOIN existencias e ON e.producto_id = sm.producto_id AND e.ubicacion_id = sm.ubicacion_id
+WHERE ($1::text = '' OR sm.ubicacion_id::text = $1::text)
+  AND COALESCE(e.cantidad, 0) < sm.minimo
+ORDER BY (sm.minimo - COALESCE(e.cantidad, 0)) DESC, sm.producto_id, u.nombre
 LIMIT $3::integer OFFSET $2::integer
 `
 
-type ListarExistenciasParams struct {
-	ProductoID     string `json:"producto_id"`
+type ListarBajoMinimoParams struct {
+	UbicacionID    string `json:"ubicacion_id"`
 	Desplazamiento int32  `json:"desplazamiento"`
 	Limite         int32  `json:"limite"`
 }
 
-type ListarExistenciasRow struct {
-	ProductoID    string    `json:"producto_id"`
-	Cantidad      int64     `json:"cantidad"`
-	Version       int64     `json:"version"`
-	ActualizadoEn time.Time `json:"actualizado_en"`
+type ListarBajoMinimoRow struct {
+	ProductoID      string    `json:"producto_id"`
+	UbicacionID     string    `json:"ubicacion_id"`
+	UbicacionNombre string    `json:"ubicacion_nombre"`
+	Cantidad        int64     `json:"cantidad"`
+	StockMinimo     int64     `json:"stock_minimo"`
+	Deficit         int64     `json:"deficit"`
+	Version         int64     `json:"version"`
+	ActualizadoEn   time.Time `json:"actualizado_en"`
 }
 
-func (q *Queries) ListarExistencias(ctx context.Context, arg ListarExistenciasParams) ([]ListarExistenciasRow, error) {
-	rows, err := q.db.Query(ctx, listarExistencias, arg.ProductoID, arg.Desplazamiento, arg.Limite)
+func (q *Queries) ListarBajoMinimo(ctx context.Context, arg ListarBajoMinimoParams) ([]ListarBajoMinimoRow, error) {
+	rows, err := q.db.Query(ctx, listarBajoMinimo, arg.UbicacionID, arg.Desplazamiento, arg.Limite)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListarExistenciasRow{}
+	items := []ListarBajoMinimoRow{}
 	for rows.Next() {
-		var i ListarExistenciasRow
+		var i ListarBajoMinimoRow
 		if err := rows.Scan(
 			&i.ProductoID,
+			&i.UbicacionID,
+			&i.UbicacionNombre,
 			&i.Cantidad,
+			&i.StockMinimo,
+			&i.Deficit,
 			&i.Version,
 			&i.ActualizadoEn,
 		); err != nil {
@@ -275,39 +645,113 @@ func (q *Queries) ListarExistencias(ctx context.Context, arg ListarExistenciasPa
 	return items, nil
 }
 
+const listarExistencias = `-- name: ListarExistencias :many
+SELECT e.producto_id::text AS producto_id,
+       e.ubicacion_id::text AS ubicacion_id,
+       u.nombre AS ubicacion_nombre,
+       e.cantidad,
+       e.version,
+       sm.minimo AS stock_minimo,
+       e.actualizado_en
+FROM existencias e
+JOIN ubicaciones u ON u.id = e.ubicacion_id
+LEFT JOIN stock_minimos sm ON sm.producto_id = e.producto_id AND sm.ubicacion_id = e.ubicacion_id
+WHERE ($1::text = '' OR e.producto_id::text = $1::text)
+  AND ($2::text = '' OR e.ubicacion_id::text = $2::text)
+ORDER BY e.producto_id, u.nombre
+LIMIT $4::integer OFFSET $3::integer
+`
+
+type ListarExistenciasParams struct {
+	ProductoID     string `json:"producto_id"`
+	UbicacionID    string `json:"ubicacion_id"`
+	Desplazamiento int32  `json:"desplazamiento"`
+	Limite         int32  `json:"limite"`
+}
+
+type ListarExistenciasRow struct {
+	ProductoID      string      `json:"producto_id"`
+	UbicacionID     string      `json:"ubicacion_id"`
+	UbicacionNombre string      `json:"ubicacion_nombre"`
+	Cantidad        int64       `json:"cantidad"`
+	Version         int64       `json:"version"`
+	StockMinimo     pgtype.Int8 `json:"stock_minimo"`
+	ActualizadoEn   time.Time   `json:"actualizado_en"`
+}
+
+func (q *Queries) ListarExistencias(ctx context.Context, arg ListarExistenciasParams) ([]ListarExistenciasRow, error) {
+	rows, err := q.db.Query(ctx, listarExistencias,
+		arg.ProductoID,
+		arg.UbicacionID,
+		arg.Desplazamiento,
+		arg.Limite,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListarExistenciasRow{}
+	for rows.Next() {
+		var i ListarExistenciasRow
+		if err := rows.Scan(
+			&i.ProductoID,
+			&i.UbicacionID,
+			&i.UbicacionNombre,
+			&i.Cantidad,
+			&i.Version,
+			&i.StockMinimo,
+			&i.ActualizadoEn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listarMovimientos = `-- name: ListarMovimientos :many
-SELECT id::text AS id, producto_id::text AS producto_id, tipo, cantidad, saldo_anterior,
-       saldo_posterior, motivo, referencia, actor_id::text AS actor_id, creado_en
+SELECT id::text AS id, producto_id::text AS producto_id, ubicacion_id::text AS ubicacion_id,
+       COALESCE(ubicacion_relacionada_id::text, '')::text AS ubicacion_relacionada_id,
+       tipo, cantidad, saldo_anterior, saldo_posterior, motivo, referencia,
+       actor_id::text AS actor_id, creado_en
 FROM movimientos
 WHERE ($1::text = '' OR producto_id::text = $1::text)
-  AND ($2::text = '' OR tipo = $2::text)
+  AND ($2::text = '' OR ubicacion_id::text = $2::text)
+  AND ($3::text = '' OR tipo = $3::text)
 ORDER BY creado_en DESC, id DESC
-LIMIT $4::integer OFFSET $3::integer
+LIMIT $5::integer OFFSET $4::integer
 `
 
 type ListarMovimientosParams struct {
 	ProductoID     string `json:"producto_id"`
+	UbicacionID    string `json:"ubicacion_id"`
 	Tipo           string `json:"tipo"`
 	Desplazamiento int32  `json:"desplazamiento"`
 	Limite         int32  `json:"limite"`
 }
 
 type ListarMovimientosRow struct {
-	ID             string    `json:"id"`
-	ProductoID     string    `json:"producto_id"`
-	Tipo           string    `json:"tipo"`
-	Cantidad       int64     `json:"cantidad"`
-	SaldoAnterior  int64     `json:"saldo_anterior"`
-	SaldoPosterior int64     `json:"saldo_posterior"`
-	Motivo         string    `json:"motivo"`
-	Referencia     string    `json:"referencia"`
-	ActorID        string    `json:"actor_id"`
-	CreadoEn       time.Time `json:"creado_en"`
+	ID                     string    `json:"id"`
+	ProductoID             string    `json:"producto_id"`
+	UbicacionID            string    `json:"ubicacion_id"`
+	UbicacionRelacionadaID string    `json:"ubicacion_relacionada_id"`
+	Tipo                   string    `json:"tipo"`
+	Cantidad               int64     `json:"cantidad"`
+	SaldoAnterior          int64     `json:"saldo_anterior"`
+	SaldoPosterior         int64     `json:"saldo_posterior"`
+	Motivo                 string    `json:"motivo"`
+	Referencia             string    `json:"referencia"`
+	ActorID                string    `json:"actor_id"`
+	CreadoEn               time.Time `json:"creado_en"`
 }
 
 func (q *Queries) ListarMovimientos(ctx context.Context, arg ListarMovimientosParams) ([]ListarMovimientosRow, error) {
 	rows, err := q.db.Query(ctx, listarMovimientos,
 		arg.ProductoID,
+		arg.UbicacionID,
 		arg.Tipo,
 		arg.Desplazamiento,
 		arg.Limite,
@@ -322,6 +766,8 @@ func (q *Queries) ListarMovimientos(ctx context.Context, arg ListarMovimientosPa
 		if err := rows.Scan(
 			&i.ID,
 			&i.ProductoID,
+			&i.UbicacionID,
+			&i.UbicacionRelacionadaID,
 			&i.Tipo,
 			&i.Cantidad,
 			&i.SaldoAnterior,
@@ -339,4 +785,123 @@ func (q *Queries) ListarMovimientos(ctx context.Context, arg ListarMovimientosPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const listarUbicaciones = `-- name: ListarUbicaciones :many
+SELECT id::text AS id, nombre, tipo, activa, creado_en
+FROM ubicaciones
+WHERE ($1::boolean = false OR activa = true)
+ORDER BY (id = '00000000-0000-4000-8000-000000000001') DESC, nombre ASC
+LIMIT $3::integer OFFSET $2::integer
+`
+
+type ListarUbicacionesParams struct {
+	SoloActivas    bool  `json:"solo_activas"`
+	Desplazamiento int32 `json:"desplazamiento"`
+	Limite         int32 `json:"limite"`
+}
+
+type ListarUbicacionesRow struct {
+	ID       string    `json:"id"`
+	Nombre   string    `json:"nombre"`
+	Tipo     string    `json:"tipo"`
+	Activa   bool      `json:"activa"`
+	CreadoEn time.Time `json:"creado_en"`
+}
+
+func (q *Queries) ListarUbicaciones(ctx context.Context, arg ListarUbicacionesParams) ([]ListarUbicacionesRow, error) {
+	rows, err := q.db.Query(ctx, listarUbicaciones, arg.SoloActivas, arg.Desplazamiento, arg.Limite)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListarUbicacionesRow{}
+	for rows.Next() {
+		var i ListarUbicacionesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Nombre,
+			&i.Tipo,
+			&i.Activa,
+			&i.CreadoEn,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const obtenerMovimientoPorID = `-- name: ObtenerMovimientoPorID :one
+SELECT id::text AS id, producto_id::text AS producto_id, ubicacion_id::text AS ubicacion_id,
+       COALESCE(ubicacion_relacionada_id::text, '')::text AS ubicacion_relacionada_id,
+       tipo, cantidad, saldo_anterior, saldo_posterior, motivo, referencia,
+       actor_id::text AS actor_id, creado_en
+FROM movimientos
+WHERE id = $1::text::uuid
+`
+
+type ObtenerMovimientoPorIDRow struct {
+	ID                     string    `json:"id"`
+	ProductoID             string    `json:"producto_id"`
+	UbicacionID            string    `json:"ubicacion_id"`
+	UbicacionRelacionadaID string    `json:"ubicacion_relacionada_id"`
+	Tipo                   string    `json:"tipo"`
+	Cantidad               int64     `json:"cantidad"`
+	SaldoAnterior          int64     `json:"saldo_anterior"`
+	SaldoPosterior         int64     `json:"saldo_posterior"`
+	Motivo                 string    `json:"motivo"`
+	Referencia             string    `json:"referencia"`
+	ActorID                string    `json:"actor_id"`
+	CreadoEn               time.Time `json:"creado_en"`
+}
+
+func (q *Queries) ObtenerMovimientoPorID(ctx context.Context, id string) (ObtenerMovimientoPorIDRow, error) {
+	row := q.db.QueryRow(ctx, obtenerMovimientoPorID, id)
+	var i ObtenerMovimientoPorIDRow
+	err := row.Scan(
+		&i.ID,
+		&i.ProductoID,
+		&i.UbicacionID,
+		&i.UbicacionRelacionadaID,
+		&i.Tipo,
+		&i.Cantidad,
+		&i.SaldoAnterior,
+		&i.SaldoPosterior,
+		&i.Motivo,
+		&i.Referencia,
+		&i.ActorID,
+		&i.CreadoEn,
+	)
+	return i, err
+}
+
+const obtenerUbicacion = `-- name: ObtenerUbicacion :one
+SELECT id::text AS id, nombre, tipo, activa, creado_en
+FROM ubicaciones
+WHERE id = $1::text::uuid
+`
+
+type ObtenerUbicacionRow struct {
+	ID       string    `json:"id"`
+	Nombre   string    `json:"nombre"`
+	Tipo     string    `json:"tipo"`
+	Activa   bool      `json:"activa"`
+	CreadoEn time.Time `json:"creado_en"`
+}
+
+func (q *Queries) ObtenerUbicacion(ctx context.Context, id string) (ObtenerUbicacionRow, error) {
+	row := q.db.QueryRow(ctx, obtenerUbicacion, id)
+	var i ObtenerUbicacionRow
+	err := row.Scan(
+		&i.ID,
+		&i.Nombre,
+		&i.Tipo,
+		&i.Activa,
+		&i.CreadoEn,
+	)
+	return i, err
 }

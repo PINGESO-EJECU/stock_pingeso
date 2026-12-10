@@ -55,6 +55,7 @@ services:
       AUTH_ISSUER: ${AUTH_ISSUER:?Completar AUTH_ISSUER en .env}
       AUTH_AUDIENCE: ${AUTH_AUDIENCE:?Completar AUTH_AUDIENCE en .env}
       SESSION_COOKIE_NAME: ${SESSION_COOKIE_NAME:-sesion}
+      STOCK_PERMITIR_SALDO_NEGATIVO: ${STOCK_PERMITIR_SALDO_NEGATIVO:-false}
       PRODUCTOS_URL: ${PRODUCTOS_URL:?Completar PRODUCTOS_URL en .env}
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:${STOCK_WEB_PORT:-5120}}
       TZ: ${TZ:-America/Santiago}

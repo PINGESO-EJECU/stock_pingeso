@@ -7,11 +7,17 @@ export type PropiedadesStock = {
 }
 
 export type Existencia =
-  paths['/api/v1/existencias/{producto_id}']['get']['responses'][200]['content']['application/json']
+  paths['/api/v2/existencias/{producto_id}']['get']['responses'][200]['content']['application/json']
+export type AlertaStockMinimo = NonNullable<
+  paths['/api/v1/existencias/bajo-minimo']['get']['responses'][200]['content']['application/json']['datos']
+>[number]
+export type Ubicacion = NonNullable<
+  paths['/api/v1/ubicaciones']['get']['responses'][200]['content']['application/json']['datos']
+>[number]
 export type Movimiento =
-  paths['/api/v1/movimientos']['post']['responses'][201]['content']['application/json']
+  paths['/api/v2/movimientos']['post']['responses'][201]['content']['application/json']
 export type NuevoMovimiento =
-  paths['/api/v1/movimientos']['post']['requestBody']['content']['application/json']
+  paths['/api/v2/movimientos']['post']['requestBody']['content']['application/json']
 export type TipoMovimiento = NuevoMovimiento['tipo']
 
 export function mensajeError(error: unknown): string {

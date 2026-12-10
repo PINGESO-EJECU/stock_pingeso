@@ -100,18 +100,28 @@ simula la API con Prism a partir de `contracts/openapi.yaml` en `http://127.0.0.
 El contrato generado es [contracts/openapi.yaml](contracts/openapi.yaml), OpenAPI 3.1.
 La documentación y el spec HTTP se deshabilitan con `API_ENV=prod`.
 
-| Método | Ruta                                 | Permiso             |
-| ------ | ------------------------------------ | ------------------- |
-| GET    | `/api/v1/existencias`                | `stock:consultar`   |
-| GET    | `/api/v1/existencias/{producto_id}`  | `stock:consultar`   |
-| GET    | `/api/v1/movimientos`                | `stock:consultar`   |
-| POST   | `/api/v1/movimientos` entrada/salida | `stock:operar`      |
-| POST   | `/api/v1/movimientos` ajuste         | `stock:administrar` |
+| Método | Ruta                                        | Permiso             |
+| ------ | ------------------------------------------- | ------------------- |
+| GET    | `/api/v1/configuracion`                     | `stock:consultar`   |
+| GET    | `/api/v1/ubicaciones`                       | `stock:consultar`   |
+| POST   | `/api/v1/ubicaciones`                       | `stock:administrar` |
+| PATCH  | `/api/v1/ubicaciones/{ubicacion_id}`        | `stock:administrar` |
+| GET    | `/api/v1/existencias` / `/api/v2/...`       | `stock:consultar`   |
+| GET    | `/api/v1/existencias/{producto_id}` / `v2`  | `stock:consultar`   |
+| GET    | `/api/v1/existencias/bajo-minimo`           | `stock:consultar`   |
+| PUT    | `/api/v1/existencias/{producto_id}/minimo`  | `stock:administrar` |
+| GET    | `/api/v1/movimientos` / `/api/v2/...`       | `stock:consultar`   |
+| POST   | `/api/v1/movimientos` / `v2` entrada/salida | `stock:operar`      |
+| POST   | `/api/v1/movimientos` / `v2` ajuste         | `stock:administrar` |
+| POST   | `/api/v1/traslados`                         | `stock:operar`      |
 
-Todo movimiento requiere `Idempotency-Key`. Una clave se mantiene al reintentar la misma
-operación. Cambiar el contenido con la misma clave devuelve 409. Un ajuste recibe el saldo
-final y `version_esperada`; una versión obsoleta devuelve 409. Las salidas que exceden el
-saldo también devuelven 409. Los errores tienen formato `application/problem+json`.
+Todo movimiento o traslado requiere `Idempotency-Key`. Una clave se mantiene al reintentar
+la misma operación. Cambiar el contenido con la misma clave devuelve 409. Un ajuste recibe
+el saldo final y `version_esperada`; una versión obsoleta devuelve 409. Las salidas que
+exceden el saldo también devuelven 409 salvo que la instancia habilite
+`STOCK_PERMITIR_SALDO_NEGATIVO=true` (en ese caso usar los endpoints `/api/v2/...` para
+leer o ajustar saldos negativos sin romper clientes v1). Los errores tienen formato
+`application/problem+json`.
 
 Ejemplo desde un cliente de servicio que ya obtuvo un JWT legítimo:
 
