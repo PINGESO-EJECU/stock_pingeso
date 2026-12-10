@@ -23,19 +23,54 @@ type Existencia struct {
 	Cantidad      int64       `json:"cantidad"`
 	Version       int64       `json:"version"`
 	ActualizadoEn time.Time   `json:"actualizado_en"`
+	UbicacionID   pgtype.UUID `json:"ubicacion_id"`
 }
 
 type Movimiento struct {
-	ID                pgtype.UUID `json:"id"`
-	ProductoID        pgtype.UUID `json:"producto_id"`
-	Tipo              string      `json:"tipo"`
-	Cantidad          int64       `json:"cantidad"`
-	SaldoAnterior     int64       `json:"saldo_anterior"`
-	SaldoPosterior    int64       `json:"saldo_posterior"`
-	Motivo            string      `json:"motivo"`
-	Referencia        string      `json:"referencia"`
-	ActorID           pgtype.UUID `json:"actor_id"`
-	ClaveIdempotencia string      `json:"clave_idempotencia"`
-	Huella            string      `json:"huella"`
-	CreadoEn          time.Time   `json:"creado_en"`
+	ID                     pgtype.UUID `json:"id"`
+	ProductoID             pgtype.UUID `json:"producto_id"`
+	Tipo                   string      `json:"tipo"`
+	Cantidad               int64       `json:"cantidad"`
+	SaldoAnterior          int64       `json:"saldo_anterior"`
+	SaldoPosterior         int64       `json:"saldo_posterior"`
+	Motivo                 string      `json:"motivo"`
+	Referencia             string      `json:"referencia"`
+	ActorID                pgtype.UUID `json:"actor_id"`
+	ClaveIdempotencia      string      `json:"clave_idempotencia"`
+	Huella                 string      `json:"huella"`
+	CreadoEn               time.Time   `json:"creado_en"`
+	UbicacionID            pgtype.UUID `json:"ubicacion_id"`
+	UbicacionRelacionadaID pgtype.UUID `json:"ubicacion_relacionada_id"`
+}
+
+type StockMinimo struct {
+	ProductoID    pgtype.UUID `json:"producto_id"`
+	UbicacionID   pgtype.UUID `json:"ubicacion_id"`
+	Minimo        int64       `json:"minimo"`
+	ActorID       pgtype.UUID `json:"actor_id"`
+	ActualizadoEn time.Time   `json:"actualizado_en"`
+}
+
+type Traslado struct {
+	ID                  pgtype.UUID `json:"id"`
+	ProductoID          pgtype.UUID `json:"producto_id"`
+	UbicacionOrigenID   pgtype.UUID `json:"ubicacion_origen_id"`
+	UbicacionDestinoID  pgtype.UUID `json:"ubicacion_destino_id"`
+	Cantidad            int64       `json:"cantidad"`
+	Motivo              string      `json:"motivo"`
+	Referencia          string      `json:"referencia"`
+	ActorID             pgtype.UUID `json:"actor_id"`
+	ClaveIdempotencia   string      `json:"clave_idempotencia"`
+	Huella              string      `json:"huella"`
+	MovimientoSalidaID  pgtype.UUID `json:"movimiento_salida_id"`
+	MovimientoEntradaID pgtype.UUID `json:"movimiento_entrada_id"`
+	CreadoEn            time.Time   `json:"creado_en"`
+}
+
+type Ubicacione struct {
+	ID       pgtype.UUID `json:"id"`
+	Nombre   string      `json:"nombre"`
+	Tipo     string      `json:"tipo"`
+	Activa   bool        `json:"activa"`
+	CreadoEn time.Time   `json:"creado_en"`
 }

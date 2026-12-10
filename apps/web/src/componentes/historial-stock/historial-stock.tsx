@@ -51,6 +51,16 @@ export function HistorialStock({ apiBaseUrl, permisos }: PropiedadesStock) {
                 pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
               />
             </label>
+            <label htmlFor={`${id}-ubicacion`}>
+              Ubicación
+              <input
+                id={`${id}-ubicacion`}
+                value={estado.ubicacion}
+                onChange={(evento) => estado.establecerUbicacion(evento.target.value)}
+                placeholder="UUID de ubicación"
+                pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+              />
+            </label>
             <label htmlFor={`${id}-tipo`}>
               Tipo
               <select
@@ -114,7 +124,8 @@ export function HistorialStock({ apiBaseUrl, permisos }: PropiedadesStock) {
                             {movimiento.producto_id}
                           </code>
                           <span className="stock-row-detail" title={movimiento.id}>
-                            Mov. {movimiento.id.slice(0, 8)}
+                            Mov. {movimiento.id.slice(0, 8)} · Ubic.{' '}
+                            {movimiento.ubicacion_id.slice(0, 8)}
                           </span>
                         </td>
                         <td>

@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { ConsultaStock } from '../componentes/consulta-stock/consulta-stock'
 import { MovimientoStock } from '../componentes/movimiento-stock/movimiento-stock'
 import { HistorialStock } from '../componentes/historial-stock/historial-stock'
-import { productoDemo } from '../mocks/handlers'
+import { productoDemo, ubicacionDemo } from '../mocks/handlers'
 import { servidor } from './preparar'
 
 let raiz: Root | undefined
@@ -96,7 +96,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
   it('muestra el fallo del proveedor y permite recuperar la consulta sin datos ficticios', async () => {
     servidor.use(
       http.get(
-        '*/api/v1/existencias',
+        '*/api/v2/existencias',
         () =>
           HttpResponse.json(
             { detail: 'Stock temporalmente no disponible.' },
@@ -138,7 +138,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
     const claves: (string | null)[] = []
     let escrituras = 0
     servidor.use(
-      http.post('*/api/v1/movimientos', async ({ request }) => {
+      http.post('*/api/v2/movimientos', async ({ request }) => {
         claves.push(request.headers.get('Idempotency-Key'))
         expect(request.credentials).toBe('include')
         if (claves.length === 1) {
@@ -149,6 +149,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
           {
             id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
             producto_id: productoDemo,
+            ubicacion_id: ubicacionDemo,
             tipo: 'entrada',
             cantidad: 5,
             saldo_anterior: 128,
@@ -213,7 +214,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
   it('no consulta el servicio sin el permiso necesario', async () => {
     let solicitudes = 0
     servidor.use(
-      http.get('*/api/v1/existencias', () => {
+      http.get('*/api/v2/existencias', () => {
         solicitudes += 1
         return HttpResponse.json({ datos: [], total: 0 })
       }),
@@ -225,13 +226,14 @@ describe('microcomponentes autocontenidos de STOCK', () => {
 
   it('permite buscar por UUID, actualizar y paginar existencias', async () => {
     servidor.use(
-      http.get('*/api/v1/existencias', ({ request }) => {
+      http.get('*/api/v2/existencias', ({ request }) => {
         const url = new URL(request.url)
         const desde = Number(url.searchParams.get('desplazamiento') || 0)
         return HttpResponse.json({
           datos: [
             {
               producto_id: productoDemo,
+              ubicacion_id: ubicacionDemo,
               cantidad: desde === 0 ? 128 : 55,
               version: 3,
               actualizado_en: '2026-11-19T14:00:00Z',
@@ -260,7 +262,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
   it('recupera el historial tras un error y pagina movimientos', async () => {
     let intentos = 0
     servidor.use(
-      http.get('*/api/v1/movimientos', ({ request }) => {
+      http.get('*/api/v2/movimientos', ({ request }) => {
         intentos += 1
         if (intentos === 1) {
           return HttpResponse.json(
@@ -275,6 +277,7 @@ describe('microcomponentes autocontenidos de STOCK', () => {
             {
               id: `bbbbbbbb-bbbb-4bbb-8bbb-00000000000${desde === 0 ? '1' : '2'}`,
               producto_id: productoDemo,
+              ubicacion_id: ubicacionDemo,
               tipo: desde === 0 ? 'entrada' : 'salida',
               cantidad: desde === 0 ? 10 : 4,
               saldo_anterior: 20,
@@ -330,5 +333,14 @@ describe('microcomponentes autocontenidos de STOCK', () => {
     await completar('Versión actual', '')
     await enviar()
     await esperar(() => contenedor.textContent?.includes('versión actual') === true)
+  })
+
+  it('muestra productos bajo mínimo en consulta de stock', async () => {
+    await montar(<ConsultaStock {...propiedades} />)
+    await esperar(() => contenedor.querySelectorAll('tbody tr').length === 4)
+    await pulsar('Bajo mínimo')
+    await esperar(() => contenedor.querySelectorAll('tbody tr').length === 1)
+    expect(contenedor.textContent).toContain('33333333-3333-4333-8333-333333333333')
+    expect(contenedor.textContent).toContain('Bajo mínimo (5)')
   })
 })

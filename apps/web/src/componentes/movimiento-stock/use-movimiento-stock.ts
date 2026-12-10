@@ -11,6 +11,7 @@ export function useMovimientoStock(apiBaseUrl: string) {
   const api = useMemo(() => crearApiMovimiento(apiBaseUrl), [apiBaseUrl])
   const [tipo, establecerTipo] = useState<TipoMovimiento>('entrada')
   const [producto, establecerProducto] = useState('')
+  const [ubicacion, establecerUbicacion] = useState('')
   const [cantidad, establecerCantidad] = useState('')
   const [version, establecerVersion] = useState('')
   const [motivo, establecerMotivo] = useState('')
@@ -29,7 +30,7 @@ export function useMovimientoStock(apiBaseUrl: string) {
     if (
       !cantidad ||
       !Number.isSafeInteger(unidades) ||
-      unidades < (tipo === 'ajuste' ? 0 : 1) ||
+      unidades < (tipo === 'ajuste' ? -1_000_000_000 : 1) ||
       unidades > 1_000_000_000
     ) {
       establecerError('Ingresa una cantidad entera válida dentro del límite permitido.')
@@ -44,6 +45,7 @@ export function useMovimientoStock(apiBaseUrl: string) {
     }
     const datos: NuevoMovimiento = {
       producto_id: producto.trim(),
+      ...(ubicacion.trim() ? { ubicacion_id: ubicacion.trim() } : {}),
       tipo,
       cantidad: unidades,
       motivo: motivo.trim(),
@@ -74,6 +76,7 @@ export function useMovimientoStock(apiBaseUrl: string) {
   return {
     tipo,
     producto,
+    ubicacion,
     cantidad,
     version,
     motivo,
@@ -83,6 +86,7 @@ export function useMovimientoStock(apiBaseUrl: string) {
     resultado,
     establecerTipo,
     establecerProducto,
+    establecerUbicacion,
     establecerCantidad,
     establecerVersion,
     establecerMotivo,

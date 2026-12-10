@@ -55,6 +55,14 @@ export function ConsultaStock({ apiBaseUrl, permisos }: PropiedadesStock) {
             >
               Buscar
             </button>
+            <button
+              className={`stock-button ${estado.soloBajoMinimo ? 'stock-button-primary' : 'stock-button-secondary'}`}
+              disabled={estado.cargando}
+              type="button"
+              onClick={() => estado.alternarBajoMinimo()}
+            >
+              {estado.soloBajoMinimo ? 'Ver todas' : 'Bajo mínimo'}
+            </button>
           </form>
           {estado.error && (
             <div className="stock-error" role="alert">
@@ -77,6 +85,7 @@ export function ConsultaStock({ apiBaseUrl, permisos }: PropiedadesStock) {
                   <thead>
                     <tr>
                       <th scope="col">Producto</th>
+                      <th scope="col">Ubicación</th>
                       <th scope="col" className="stock-number">
                         Disponible
                       </th>
@@ -86,7 +95,7 @@ export function ConsultaStock({ apiBaseUrl, permisos }: PropiedadesStock) {
                   </thead>
                   <tbody>
                     {estado.existencias.map((existencia) => (
-                      <tr key={existencia.producto_id}>
+                      <tr key={`${existencia.producto_id}-${existencia.ubicacion_id}`}>
                         <td>
                           <span className="stock-product-icon" aria-hidden="true">
                             ▧
@@ -95,9 +104,17 @@ export function ConsultaStock({ apiBaseUrl, permisos }: PropiedadesStock) {
                             {existencia.producto_id}
                           </code>
                         </td>
+                        <td>
+                          <span>{existencia.ubicacion_nombre || 'Principal'}</span>
+                          {existencia.bajo_minimo && (
+                            <span className="stock-row-detail">
+                              Bajo mínimo ({existencia.stock_minimo ?? 0})
+                            </span>
+                          )}
+                        </td>
                         <td className="stock-number">
                           <span
-                            className={`stock-quantity ${existencia.cantidad === 0 ? 'stock-empty' : ''}`}
+                            className={`stock-quantity ${existencia.cantidad <= 0 || existencia.bajo_minimo ? 'stock-empty' : ''}`}
                           >
                             {existencia.cantidad.toLocaleString('es-CL')}{' '}
                             <small>un.</small>

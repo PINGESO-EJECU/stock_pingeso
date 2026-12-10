@@ -10,6 +10,7 @@ import (
 
 type Configuracion struct {
 	Puerto, Ambiente, BaseDatos, JWKS, Emisor, Audiencia, Productos, Frontend, Cookie string
+	PermitirSaldoNegativo                                                             bool
 }
 
 func Cargar() (Configuracion, error) {
@@ -48,6 +49,15 @@ func Cargar() (Configuracion, error) {
 	}
 	if err := (&http.Cookie{Name: c.Cookie, Value: "validar"}).Valid(); err != nil {
 		return c, fmt.Errorf("SESSION_COOKIE_NAME inválido")
+	}
+	negativo := strings.TrimSpace(strings.ToLower(os.Getenv("STOCK_PERMITIR_SALDO_NEGATIVO")))
+	switch negativo {
+	case "", "false", "0", "no":
+		c.PermitirSaldoNegativo = false
+	case "true", "1", "si", "sí":
+		c.PermitirSaldoNegativo = true
+	default:
+		return c, fmt.Errorf("STOCK_PERMITIR_SALDO_NEGATIVO debe ser true o false")
 	}
 	return c, nil
 }

@@ -69,7 +69,7 @@ func ejecutar(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	servicio := service.Nuevo(store.Nuevo(pool), productos.Nuevo(c.Productos))
+	servicio := service.Nuevo(store.Nuevo(pool), productos.Nuevo(c.Productos), service.Opciones{PermitirSaldoNegativo: c.PermitirSaldoNegativo})
 	handler, _ := api.Nuevo(servicio, api.Opciones{Ambiente: c.Ambiente, Cookie: c.Cookie, Frontend: c.Frontend, Version: version, Validador: validador, Listo: func(ctx context.Context) error {
 		contexto, cancelar := context.WithTimeout(ctx, 2*time.Second)
 		defer cancelar()
