@@ -22,7 +22,7 @@ están descritas en [docs/integracion.md](docs/integracion.md).
 
 ## Requisitos
 
-- Go **1.26.11** (actualización de seguridad sobre 1.26.5 de DAS para mitigar CVE de `stdlib`), Node.js **22.22.0** y pnpm **10.13.1**.
+- Go **1.26.12** (actualización de seguridad sobre 1.26.5 de DAS para mitigar CVE de `stdlib`), Node.js **22.22.0** y pnpm **10.13.1**.
 - Docker Engine/Desktop con Docker Compose y contenedores Linux; necesario para
   PostgreSQL real, las pruebas y los builds reproducibles.
 - Gitleaks **8.30.1** para el hook local. GNU Make es opcional: los comandos equivalentes
@@ -208,7 +208,7 @@ El estado verificable y las tareas externas se registran en
 [docs/cumplimiento.md](docs/cumplimiento.md). La presencia de los workflows no representa
 un pipeline ni un Quality Gate ejecutados con éxito.
 
-La integración unificada actualiza el toolchain e imágenes base de Go a **1.26.11**
+La integración unificada actualiza el toolchain e imágenes base de Go a **1.26.12**
 (digest fijado `sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a`),
 `vite` a **8.1.6**, el override `@faker-js/faker` a **10.5.0** y compila `goose v3.24.1`
 desde `apps/api/go.mod` con `-mod=readonly`; véase
