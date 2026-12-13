@@ -65,7 +65,7 @@ Stock valida el JWT con JWKS y no relaja ninguna comprobación.
 | --------------- | ------------------------------------------------------------- |
 | `AUTH_JWKS_URL` | JWKS de Identidad (`/.well-known/jwks.json`)                  |
 | `AUTH_ISSUER`   | Igual al claim `iss` (Identidad real: `base-tecnica-grupo6`)  |
-| `AUTH_AUDIENCE` | Valor que Identidad incluya en `aud`                          |
+| `AUTH_AUDIENCE` | `stock` (Identidad lo incluye en `aud`)                       |
 | Token           | `Authorization: Bearer <JWT>` o cookie `sesion`               |
 | Claims          | `iss`, `aud`, `sub` (UUID), `exp`, `iat` y `permisos` (lista) |
 | Algoritmos      | `EdDSA` o `RS256`                                             |
@@ -134,15 +134,32 @@ En la prueba de referencia se registraron 25 unidades de un producto creado en e
   válido sin movimientos responde cantidad 0.
 - El contrato público está en `contracts/openapi.yaml` y la documentación en `/api/docs` (modos `dev` y `test`).
 
-## 6. Bloqueos pendientes con Base técnica (grupo 6)
+## 6. Integración con Base técnica (grupo 6)
 
-Con el Identidad real, Stock rechazaría hoy los tokens. Se acordó pedir al grupo 6:
+Estado: **resuelto**. Probado el 12 de diciembre de 2026 con la Identidad real de G6 (URL provisoria).
 
-1. **Claim `aud`.** Su contrato JWT (`docs/contrato-jwt-jwks.md`) no lo incluye. Stock exige `aud` y lo
-   compara con `AUTH_AUDIENCE`. Valor por acordar entre los grupos.
-2. **Permisos de Stock en su catálogo** (`stock:consultar`, `stock:operar`, `stock:administrar`) y su
-   asignación a los roles. Hoy su catálogo solo define `sesiones`, `usuarios`, `roles` y `auditoria`.
+- El claim `aud` incluye `stock`, por lo que `AUTH_AUDIENCE=stock`.
+- Los permisos `stock:consultar`, `stock:operar` y `stock:administrar` están asignados a los roles.
+- Compatible: `iss = base-tecnica-grupo6`, `sub` UUID, claim `permisos` como lista y firma EdDSA con JWKS.
 
-Ya es compatible: `iss = base-tecnica-grupo6`, `sub` UUID, claim `permisos` como lista y firma EdDSA con JWKS.
-Cuando lo resuelvan, la integración real solo requiere cambiar `AUTH_JWKS_URL`, `AUTH_ISSUER` y
-`AUTH_AUDIENCE` y repetir esta prueba con un login real.
+Configuración de Stock para usar la Identidad real:
+
+```sh
+AUTH_JWKS_URL=<URL de Identidad>/.well-known/jwks.json
+AUTH_ISSUER=base-tecnica-grupo6
+AUTH_AUDIENCE=stock
+```
+
+Resultados de la prueba con login real:
+
+| Perfil        | Acción                | Resultado |
+| ------------- | --------------------- | --------- |
+| Sin token     | Consultar existencias | 401       |
+| Administrador | Consultar existencias | 200       |
+| Auditor       | Consultar existencias | 200       |
+| Auditor       | Registrar entrada     | 403       |
+| Operador      | Registrar entrada     | 201       |
+| Operador      | Registrar ajuste      | 403       |
+
+La URL de Identidad usada en la prueba es provisoria. Cuando G6 entregue una estable, solo hay que
+actualizar `AUTH_JWKS_URL`.
