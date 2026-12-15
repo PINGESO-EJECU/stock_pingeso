@@ -38,7 +38,7 @@ Se consultaron los índices multi-arquitectura con
 | `postgres:17.11`            | `sha256:ff87138949ad9a46f32ff23bd6852b52ce024a13dffe9b4087be98292cdd3b4f` |
 | `alpine:3.23.7`             | `sha256:ff7f0c727dd796aa36787bfcd9a64bf35a6ce72a73451b3359fde849b6703d63` |
 | `axllent/mailpit:v1.31.3`   | `sha256:ed9b00c609e77e99c79b93f1178255ebc271868920f2c69a8d166bd5634ed10d` |
-| `golang:1.26.11-alpine3.23` | `sha256:23f198931d4bd83b4f5a613bd75656257ae8bf832dcbc2db80e1050b5219ca2a` |
+| `golang:1.26.12-alpine3.24` | `sha256:331a6c8bb44067c328e5bf9b1dece056b1583432ece8f14fd160166c12fc98ef` |
 
 Los digests de Go, Node y distroless se tomaron de DAS. Una actualización de versión o
 digest debe realizarse en un PR propio y pasar todo el pipeline.
