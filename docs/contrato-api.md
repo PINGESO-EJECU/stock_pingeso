@@ -69,13 +69,13 @@ STOCK **no emite sesiones ni recibe contraseñas**. Valida JWT firmados con **Ed
 Cada permiso habilita únicamente sus operaciones; `stock:administrar` por sí solo **no**
 incluye `consultar` ni `operar`:
 
-| Permiso             | Operaciones habilitadas                                                                    |
-| ------------------- | ------------------------------------------------------------------------------------------ |
+| Permiso             | Operaciones habilitadas                                                                       |
+| ------------------- | --------------------------------------------------------------------------------------------- |
 | `stock:consultar`   | `GET /api/v1/existencias`, `GET /api/v1/existencias/{producto_id}`, `GET /api/v1/movimientos` |
-| `stock:operar`      | `POST /api/v1/movimientos` con `tipo = "entrada"` o `"salida"`                             |
-| `stock:administrar` | `POST /api/v1/movimientos` con `tipo = "ajuste"`                                           |
+| `stock:operar`      | `POST /api/v1/movimientos` con `tipo = "entrada"` o `"salida"`                                |
+| `stock:administrar` | `POST /api/v1/movimientos` con `tipo = "ajuste"`                                              |
 
-*(Los endpoints `/healthz` y `/readyz` no requieren autenticación.)*
+_(Los endpoints `/healthz` y `/readyz` no requieren autenticación.)_
 
 ---
 
@@ -285,8 +285,8 @@ idempotencia, y retorna el movimiento creado.
   }
   ```
 
-  *(Nota: en un `ajuste`, `saldo_posterior` queda en el saldo objetivo enviado y
-  `cantidad` en la respuesta refleja la variación absoluta.)*
+  _(Nota: en un `ajuste`, `saldo_posterior` queda en el saldo objetivo enviado y
+  `cantidad` en la respuesta refleja la variación absoluta.)_
 
 - **Errores (`application/problem+json`):** `400`, `401`, `403`, `404` (producto no
   existe), `409` (sin stock suficiente / versión obsoleta / conflicto de
