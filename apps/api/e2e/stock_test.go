@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
@@ -223,8 +224,8 @@ CREATE TRIGGER demora_e2e BEFORE UPDATE ON existencias FOR EACH ROW EXECUTE FUNC
 	if err := e.db.QueryRow("SELECT count(*) FROM auditoria").Scan(&auditoria); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.db.QueryRow(`SELECT count(*) FROM existencias e WHERE e.version <> (SELECT count(*) FROM movimientos m WHERE m.producto_id=e.producto_id)
-OR e.cantidad <> (SELECT saldo_posterior FROM movimientos m WHERE m.producto_id=e.producto_id ORDER BY creado_en DESC,id DESC LIMIT 1)`).Scan(&inconsistencias); err != nil {
+	if err := e.db.QueryRow(`SELECT count(*) FROM existencias e WHERE e.version <> (SELECT count(*) FROM movimientos m WHERE m.producto_id=e.producto_id AND m.ubicacion_id=e.ubicacion_id)
+OR e.cantidad <> (SELECT saldo_posterior FROM movimientos m WHERE m.producto_id=e.producto_id AND m.ubicacion_id=e.ubicacion_id ORDER BY creado_en DESC,id DESC LIMIT 1)`).Scan(&inconsistencias); err != nil {
 		t.Fatal(err)
 	}
 	var auditoriasInvalidas int64
@@ -311,5 +312,50 @@ func verificarCaidaBase(t *testing.T, e *escenario) {
 			t.Fatal("PostgreSQL no recuperó readiness")
 		case <-time.After(50 * time.Millisecond):
 		}
+	}
+}
+
+func TestUbicacionesMinimoTraslado(t *testing.T) {
+	e := iniciarEscenario(t)
+	r := e.pedir(t, http.MethodGet, "/api/v1/configuracion", e.tokenAdmin, "", nil, 200)
+	var cfg struct {
+		PermitirSaldoNegativo bool `json:"permitir_saldo_negativo"`
+	}
+	if err := json.Unmarshal(r.Cuerpo, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.PermitirSaldoNegativo {
+		t.Fatal("se esperaba permitir_saldo_negativo=false por defecto")
+	}
+	e.pedir(t, http.MethodPost, "/api/v1/movimientos", e.tokenAdmin, "ub-entrada-1", cuerpoMovimiento(productoUno, "entrada", 20, nil), 201)
+	r = e.pedir(t, http.MethodPost, "/api/v1/ubicaciones", e.tokenAdmin, "", []byte(`{"nombre":"Tienda Centro","tipo":"tienda"}`), 201)
+	var tienda struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(r.Cuerpo, &tienda); err != nil {
+		t.Fatal(err)
+	}
+	e.pedir(t, http.MethodPut, "/api/v1/existencias/"+productoUno+"/minimo", e.tokenAdmin, "", []byte(`{"minimo":50}`), 200)
+	r = e.pedir(t, http.MethodGet, "/api/v1/existencias/bajo-minimo", e.tokenAdmin, "", nil, 200)
+	var alertas struct {
+		Total int64 `json:"total"`
+	}
+	if err := json.Unmarshal(r.Cuerpo, &alertas); err != nil {
+		t.Fatal(err)
+	}
+	if alertas.Total != 1 {
+		t.Fatalf("se esperaba 1 alerta bajo mínimo, obtuvo %d", alertas.Total)
+	}
+	cuerpoTraslado := []byte(fmt.Sprintf(`{"producto_id":%q,"ubicacion_origen_id":"00000000-0000-4000-8000-000000000001","ubicacion_destino_id":%q,"cantidad":5,"motivo":"Reposición tienda"}`, productoUno, tienda.ID))
+	e.pedir(t, http.MethodPost, "/api/v1/traslados", e.tokenAdmin, "ub-traslado-1", cuerpoTraslado, 201)
+	r = e.pedir(t, http.MethodGet, "/api/v2/existencias/"+productoUno+"?ubicacion_id="+tienda.ID, e.tokenAdmin, "", nil, 200)
+	var enTienda struct {
+		Cantidad int64 `json:"cantidad"`
+	}
+	if err := json.Unmarshal(r.Cuerpo, &enTienda); err != nil {
+		t.Fatal(err)
+	}
+	if enTienda.Cantidad != 5 {
+		t.Fatalf("se esperaba 5 en tienda destino, obtuvo %d", enTienda.Cantidad)
 	}
 }

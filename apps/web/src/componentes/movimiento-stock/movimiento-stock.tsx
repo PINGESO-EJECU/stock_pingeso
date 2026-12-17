@@ -80,6 +80,17 @@ export function MovimientoStock({ apiBaseUrl, permisos }: PropiedadesStock) {
               disabled={estado.enviando}
             />
           </label>
+          <label htmlFor={`${id}-ubicacion`}>
+            Ubicación <span className="stock-optional">Opcional</span>
+            <input
+              id={`${id}-ubicacion`}
+              value={estado.ubicacion}
+              onChange={(evento) => estado.establecerUbicacion(evento.target.value)}
+              placeholder="Principal por defecto (o UUID de ubicación)"
+              pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+              disabled={estado.enviando}
+            />
+          </label>
           <div className="stock-form-row">
             <label htmlFor={`${id}-cantidad`}>
               {estado.tipo === 'ajuste' ? 'Saldo final' : 'Cantidad'}{' '}
@@ -87,7 +98,7 @@ export function MovimientoStock({ apiBaseUrl, permisos }: PropiedadesStock) {
               <input
                 id={`${id}-cantidad`}
                 type="number"
-                min={estado.tipo === 'ajuste' ? 0 : 1}
+                min={estado.tipo === 'ajuste' ? -1000000000 : 1}
                 max={1000000000}
                 step={1}
                 value={estado.cantidad}

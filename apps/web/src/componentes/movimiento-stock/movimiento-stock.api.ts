@@ -7,7 +7,7 @@ export function crearApiMovimiento(apiBaseUrl: string) {
   return {
     async registrar(datos: NuevoMovimiento, clave: string) {
       return exigirRespuesta(
-        await cliente.POST('/api/v1/movimientos', {
+        await cliente.POST('/api/v2/movimientos', {
           params: { header: { 'Idempotency-Key': clave } },
           body: datos,
           signal: AbortSignal.timeout(5000),

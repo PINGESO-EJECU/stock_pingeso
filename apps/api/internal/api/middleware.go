@@ -40,19 +40,22 @@ func autenticar(a huma.API, opciones Opciones) func(huma.Context, func(huma.Cont
 			_ = huma.WriteErr(a, ctx, http.StatusUnauthorized, "Sesión inválida o expirada")
 			return
 		}
-		if ctx.Method() == http.MethodPost {
+		esMutacion := ctx.Method() == http.MethodPost || ctx.Method() == http.MethodPut || ctx.Method() == http.MethodPatch || ctx.Method() == http.MethodDelete
+		if esMutacion {
 			origen := ctx.Header("Origin")
 			if (usaCookie && origen == "") || (origen != "" && origen != opciones.Frontend) {
 				_ = huma.WriteErr(a, ctx, http.StatusForbidden, "Origen no permitido")
 				return
 			}
+		}
+		if ctx.Operation().OperationID == "crear-movimiento" {
 			// El permiso de ajuste se conoce después de validar el cuerpo.
 			if !identidad.Tiene("stock:operar") && !identidad.Tiene("stock:administrar") {
 				_ = huma.WriteErr(a, ctx, http.StatusForbidden, "No tiene permiso para modificar stock")
 				return
 			}
 		} else if !identidad.Tiene(permiso) {
-			_ = huma.WriteErr(a, ctx, http.StatusForbidden, "No tiene permiso para consultar stock")
+			_ = huma.WriteErr(a, ctx, http.StatusForbidden, "No tiene permiso para esta operación")
 			return
 		}
 		siguiente(huma.WithContext(ctx, auth.ConIdentidad(ctx.Context(), identidad, credencial)))
@@ -104,8 +107,13 @@ func Observar(handler http.Handler, logger *slog.Logger, version string) http.Ha
 			}
 			// No se incluyen query, credenciales ni cuerpo del usuario.
 			ruta := r.URL.Path
-			if strings.HasPrefix(ruta, "/api/v1/existencias/") {
+			switch {
+			case strings.HasSuffix(ruta, "/minimo") && strings.HasPrefix(ruta, "/api/v1/existencias/"):
+				ruta = "/api/v1/existencias/{producto_id}/minimo"
+			case strings.HasPrefix(ruta, "/api/v1/existencias/") && ruta != "/api/v1/existencias/bajo-minimo":
 				ruta = "/api/v1/existencias/{producto_id}"
+			case strings.HasPrefix(ruta, "/api/v1/ubicaciones/"):
+				ruta = "/api/v1/ubicaciones/{ubicacion_id}"
 			}
 			logger.Info("solicitud", "servicio", "stock", "version", version, "request_id", id, "metodo", r.Method, "ruta", ruta, "estado", estado, "duracion_ms", time.Since(inicio).Milliseconds())
 		}()

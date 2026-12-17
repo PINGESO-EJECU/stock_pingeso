@@ -7,9 +7,11 @@ export function useHistorialStock(apiBaseUrl: string, autorizado: boolean) {
   const [movimientos, establecerMovimientos] = useState<Movimiento[]>([])
   const [total, establecerTotal] = useState(0)
   const [producto, establecerProducto] = useState('')
+  const [ubicacion, establecerUbicacion] = useState('')
   const [tipo, establecerTipo] = useState<TipoMovimiento | ''>('')
   const [filtros, establecerFiltros] = useState({
     producto: '',
+    ubicacion: '',
     tipo: '' as TipoMovimiento | '',
   })
   const [desplazamiento, establecerDesplazamiento] = useState(0)
@@ -22,7 +24,12 @@ export function useHistorialStock(apiBaseUrl: string, autorizado: boolean) {
     establecerCargando(true)
     establecerError('')
     try {
-      const pagina = await api.listar(filtros.producto, filtros.tipo, desplazamiento)
+      const pagina = await api.listar(
+        filtros.producto,
+        filtros.tipo,
+        desplazamiento,
+        filtros.ubicacion,
+      )
       if (solicitud !== generacion.current) return
       establecerMovimientos(pagina.datos ?? [])
       establecerTotal(pagina.total)
@@ -43,12 +50,17 @@ export function useHistorialStock(apiBaseUrl: string, autorizado: boolean) {
   }, [cargar])
   function filtrar() {
     establecerDesplazamiento(0)
-    establecerFiltros({ producto: producto.trim(), tipo })
+    establecerFiltros({
+      producto: producto.trim(),
+      ubicacion: ubicacion.trim(),
+      tipo,
+    })
   }
   return {
     movimientos,
     total,
     producto,
+    ubicacion,
     tipo,
     desplazamiento,
     cargando,
@@ -56,6 +68,7 @@ export function useHistorialStock(apiBaseUrl: string, autorizado: boolean) {
     cargar,
     filtrar,
     establecerProducto,
+    establecerUbicacion,
     establecerTipo,
     establecerDesplazamiento,
   }
