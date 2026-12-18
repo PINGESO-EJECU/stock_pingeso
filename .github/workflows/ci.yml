@@ -132,7 +132,7 @@ jobs:
           exit-code: '0'
       - name: Subir SARIF del filesystem a GitHub Security
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-fs.sarif
           category: trivy-fs
@@ -177,7 +177,7 @@ jobs:
           exit-code: '0'
       - name: Subir SARIF de la imagen api a GitHub Security
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-api.sarif
           category: trivy-imagen-api
@@ -195,7 +195,7 @@ jobs:
           exit-code: '0'
       - name: Subir SARIF de la imagen migrate a GitHub Security
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-migrate.sarif
           category: trivy-imagen-migrate
@@ -213,7 +213,7 @@ jobs:
           exit-code: '0'
       - name: Subir SARIF de la imagen web a GitHub Security
         if: ${{ !cancelled() && github.actor != 'dependabot[bot]' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-web.sarif
           category: trivy-imagen-web
